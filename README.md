@@ -92,6 +92,10 @@ The [pretrained-model repository](https://github.com/bdsp-core/philosophers-ston
 
 The original searches preceded the added selectors and exclusion analyses. The focal contrasts were not preregistered. Do not overwrite archived proposals to replace an observed outcome; a new stochastic experiment needs a separate output directory.
 
+## Related project
+
+The [2026 PhysioNet Challenge entry](physionet-2026/) predicts cognitive impairment from overnight polysomnography. It combines a model of 30-second sleep epochs with a model of whole-night measurements. The entry has its own dependencies and license and runs independently of the feature-selection experiments above.
+
 ## Attribution
 
 The authors report no external funding or conflicts. Preserve notices in copied files and cite the model and dataset publications described in the manuscript. Third-party model, data and software terms remain separate; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). No model weights or IEEE template assets are included in this code repository, and no blanket license is asserted for previously unlicensed research code.
