@@ -78,7 +78,7 @@ remains unavailable; the output will be labeled a reconstruction.
 
 Current runtime is `nsrr-hsp`. Remote source state is
 `/content/nsrr/work/state_private.json`; the periodically downloaded local copy
-is `/Users/admin/.cache/nsrr-stages/colab_live_state_private.json`. The old
+is `~/.cache/nsrr-stages/colab_live_state_private.json`. The old
 `source-reconstruction-76a36e5/state_private.json` is an archived local state at
 484 records and must not be used as live remote progress. The private
 `execution_location.json` beside it records this distinction.

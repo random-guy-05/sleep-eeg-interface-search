@@ -35,3 +35,17 @@ brainbodyfm/cache/
 /brainbodyfm/stages/results/cognitive_domain_specificity/
 /brainbodyfm/stages/results/stages_carr_transfer/
 /brainbodyfm/stages/results/timing14_fixed_scores/
+
+# Local configuration and generated files
+.env
+.env.*
+!.env.example
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+/physionet-2026/**/model_output/
+*.sav
+*.edf
+*.edf.gz
+*.h5ad

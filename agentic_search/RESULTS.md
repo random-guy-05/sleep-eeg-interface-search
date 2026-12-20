@@ -281,7 +281,7 @@ The corrected bootstrap analysis and final-choice recovery are post-target analy
 
 A preregistered plan was committed before the controller runs. It specified GPT-6 Luna and Claude Opus 5.5 at medium effort, Sol’s exact prompt/catalog/batch/retry/validator/exclusion/final-choice protocol, 90 adaptive runs and 30 zero-shot picks per model, a separate frozen manifest, participant bootstrap with a 15-test Holm family, and per-quartet category/overlap/cost reporting. The source-only attempt reused that protocol. Both two-run pilots passed. Luna completed 88/90 main runs with valid final choices and 30/30 zero-shot picks; Opus completed 0/90 main runs and 4/30 zero-shot picks because of the provider session limit. Free OpenRouter Qwen and Gemma fallback requests returned upstream HTTP 429.
 
-A separate generalizability manifest was frozen before target scoring (SHA-256 `a33429f6a66bc568dfb47eaeb35368053f3ad8aac1982bd15c62d729821bf008`); it contains 2,790 unique held-site/candidate pairs. The original frozen manifest and result release were left unchanged. Luna final-choice target scores, category counts, exact matched-cell overlap with Sol, and zero-shot results are descriptive in [generalizability_status.md](analysis/output/generalizability_status.md) and its linked CSVs. The main planned participant bootstrap and Holm tests cannot be completed without Opus outcomes. No Luna/Opus rows are added to the paper’s Table 1 or Figure 1, and no cross-model generalizability claim is made.
+A separate generalizability manifest was frozen before target scoring (SHA-256 `a33429f6a66bc568dfb47eaeb35368053f3ad8aac1982bd15c62d729821bf008`); it contains 2,790 unique held-site/candidate pairs. The original frozen manifest and result release were left unchanged. Luna final-choice target scores, category counts, exact matched-cell overlap with Sol, and zero-shot results are descriptive in the [site summaries](analysis/output/luna_final_choice_site_summary.csv) and [zero-shot scores](analysis/output/luna_zero_shot_scored.csv). The main planned participant bootstrap and Holm tests cannot be completed without Opus outcomes. No Luna/Opus rows are added to the paper’s Table 1 or Figure 1, and no cross-model generalizability claim is made.
 
 Cost in tokens or dollars is unavailable because a complete usage ledger was not captured. Invalid-batch diagnostics exist in run state files, but rejected quartet contents were not consistently saved, so invalid-proposal rates cannot be reconstructed at quartet level. This controller extension remains incomplete and is not camera-ready.
 
@@ -293,7 +293,7 @@ The completed study supports GPT-6 Sol’s source-guided search as a better way 
 
 A local Git history was created for the preregistered generalizability plan only (commits 3c5b1f3 and aa6a40b); the full research project is not yet committed as a repository snapshot. Reproducibility provenance is recorded in the SHA-256 hashes in runs/protocol_freeze.json and the frozen manifest. The final manifest hash is listed in Section 4. The captured runtime is Python 3.14.6, NumPy 2.5.1, pandas 3.0.3, PyArrow 25.0.0, scikit-learn 1.9.0, SciPy 1.18.0, Matplotlib 3.11.1, PyYAML 6.0.3, and Codex CLI 0.155.1.
 
-The all-method, all-budget per-site summary is in [appendix_per_site_results.md](analysis/output/appendix_per_site_results.md), with machine-readable values in [appendix_per_site_results.csv](analysis/output/appendix_per_site_results.csv). It covers every method/selector/budget currently in the released primary selection table; it does not imply completion of the newer supplemental ablation or controller scoring.
+The all-method, all-budget per-site summary is in [appendix_per_site_results.csv](analysis/output/appendix_per_site_results.csv). It covers every method/selector/budget currently in the released primary selection table; it does not imply completion of the newer supplemental ablation or controller scoring.
 
 Key outputs:
 
@@ -312,7 +312,9 @@ Key outputs:
 - Environment capture: runs/run_environment.json
 - Frozen protocol, prompt, execution-code and source-input hashes: runs/protocol_freeze.json
 
-Figures:
+### Figures
+
+These plots use the released aggregate tables. To regenerate both formats, run `python -m agentic_search.analysis.make_figures` from the repository root with the study dependencies installed.
 
 - [Figure 1: Search efficiency](analysis/output/figures/figure1_search_efficiency.png) ([PDF](analysis/output/figures/figure1_search_efficiency.pdf))
 - [Figure 2: Semantics, feedback and search coverage](analysis/output/figures/figure2_semantics_feedback_ablation.png) ([PDF](analysis/output/figures/figure2_semantics_feedback_ablation.pdf))

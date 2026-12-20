@@ -8,6 +8,17 @@ The current version includes the October 19 additions: one-shot language-model s
 
 **Version:** [`ieee-access-v1`](https://github.com/random-guy-05/sleep-eeg-interface-search/releases/tag/ieee-access-v1). Matching [main manuscript](https://github.com/random-guy-05/sleep-eeg-interface-search/releases/download/ieee-access-v1/IEEE_Access_Main.pdf), [supplement](https://github.com/random-guy-05/sleep-eeg-interface-search/releases/download/ieee-access-v1/IEEE_Access_Supplement.pdf), and code/results archive are attached to that release.
 
+## Explore the repository
+
+| Research question | Code and evidence |
+| --- | --- |
+| Which four features transfer across hospitals? | [Study report](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md) · [Aggregate results](agentic_search/ieee_access_revision/results/feature_selection_extension/) |
+| How does feedback change the features an agent selects? | [Search protocol](agentic_search/README.md) · [Results and limitations](agentic_search/RESULTS.md) |
+| How well do fixed features transfer to the STAGES cohort? | [STAGES analysis](brainbodyfm/stages/README.md) |
+| How can an overnight recording predict cognitive impairment? | [PhysioNet entry](physionet-2026/) · [Alternative MIL implementation](physionet-2026/mil/) |
+
+For a first run, [check the aggregate results](#check-the-released-results). These checks require neither participant records nor model credentials. The release checksums describe the tagged paper archive. On the main branch, local machine paths in three historical error logs have been abbreviated to protect contact details. The logged predictions and scores are unchanged.
+
 ## STAGES probe-search extension
 
 The separate STAGES fixed-interface versus within-cohort search study and its aggregate results are documented in [`brainbodyfm/stages/`](brainbodyfm/stages/). This extension evaluates concurrent cognitive outcomes and does not reproduce the original future-diagnosis outcome. The restricted inputs and checkpoint are not included; the package explains the boundaries of a full rerun.
