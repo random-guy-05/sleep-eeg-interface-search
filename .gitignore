@@ -49,3 +49,5 @@ brainbodyfm/cache/
 *.edf
 *.edf.gz
 *.h5ad
+
+/paper-downloads/

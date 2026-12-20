@@ -17,7 +17,7 @@ The current version includes the October 19 additions: one-shot language-model s
 | How well do fixed features transfer to the STAGES cohort? | [STAGES analysis](brainbodyfm/stages/README.md) |
 | How can an overnight recording predict cognitive impairment? | [PhysioNet entry](physionet-2026/) · [Alternative MIL implementation](physionet-2026/mil/) |
 
-For a first run, [check the aggregate results](#check-the-released-results). These checks require neither participant records nor model credentials. The release checksums describe the tagged paper archive. On the main branch, local machine paths in three historical error logs have been abbreviated to protect contact details. The logged predictions and scores are unchanged.
+For a first run, [check the aggregate results](#check-the-released-results). These checks require neither participant records nor model credentials. Use the manifest inside the ZIP for the original archive. The repository’s `RELEASE_SHA256.json` reflects a later wording clarification in the [baseline report](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md) about feature names and category labels. On the main branch, local machine paths in three historical error logs have been abbreviated to protect contact details. The logged predictions and scores are unchanged.
 
 ## STAGES probe-search extension
 
@@ -72,6 +72,17 @@ All paths below are under [`agentic_search/ieee_access_revision/`](agentic_searc
 | Analysis report | [`BASELINE_AND_UNCERTAINTY_REPORT.md`](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md) |
 
 Ten one-shot calls produced nine distinct quartets. Across those calls, 38/40 feature positions occur in the 29-feature union of the original 30 search selections, versus 2.15 expected under uniform sampling from 539 features. This describes shared feature choices; it does not establish a mechanism for prediction performance.
+
+## Verify the paper downloads
+
+From a clone of this repository, download the two PDFs and ZIP into a separate folder. With GitHub CLI installed, run
+
+```sh
+gh release download ieee-access-v1 --dir paper-downloads --pattern '*.pdf' --pattern '*.zip'
+python3 scripts/verify_release.py paper-downloads
+```
+
+If you downloaded the files manually, pass their folder to the second command. It uses only the Python standard library. It compares all three downloads against [pinned SHA-256 digests](scripts/ieee-access-v1.sha256), then checks every file against the manifest inside the ZIP without extracting it. A missing or changed file causes a nonzero exit.
 
 ## Check the released results
 
