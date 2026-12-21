@@ -186,6 +186,7 @@ def run_trajectory(*, provider: str, model: str, held_site: str, budget: int, se
     root = output_dir or PACKAGE / "runs/source_only/agents"
     state_path = root / method / provider / held_site / f"B{budget}_seed{seed}.json"
     state_path.parent.mkdir(parents=True, exist_ok=True)
+    resumed = False
     if state_path.exists():
         state: dict[str, Any] = json.loads(state_path.read_text(encoding="utf-8"))
         if (state.get("budget_used") == budget and state.get("completed_at_utc")
@@ -200,6 +201,7 @@ def run_trajectory(*, provider: str, model: str, held_site: str, budget: int, se
         state["resume_count"] = int(state.get("resume_count", 0)) + 1
         state.pop("failed_provider_responses", None)
         state.pop("failed_at_round", None)
+        resumed = True
     else:
         state = {
             "experiment_id": trajectory_id, "method": method,
@@ -215,6 +217,7 @@ def run_trajectory(*, provider: str, model: str, held_site: str, budget: int, se
             "started_at_utc": datetime.now(timezone.utc).isoformat(),
         }
     state_path.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    round_records = []
     rounds = int(budget) // int(protocol["batch_size"])
     start_round = int(state["budget_used"]) // int(protocol["batch_size"]) + 1
     for round_index in range(start_round, rounds + 1):

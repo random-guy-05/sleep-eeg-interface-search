@@ -84,6 +84,10 @@ python3 scripts/verify_release.py paper-downloads
 
 If you downloaded the files manually, pass their folder to the second command. It uses only the Python standard library. It compares all three downloads against [pinned SHA-256 digests](scripts/ieee-access-v1.sha256), then checks every file against the manifest inside the ZIP without extracting it. A missing or changed file causes a nonzero exit.
 
+### Protocol snapshot
+
+The [protocol freeze](agentic_search/runs/protocol_freeze.json) records hashes for 26 execution files. Two files in the published ZIP differ from that record, [run_trajectories.py](agentic_search/agents/run_trajectories.py) and [make_figures.py](agentic_search/analysis/make_figures.py). The checkout preserves the ZIP versions of those files. Checking the archive and reproducing the aggregate statistics cannot establish which versions ran during the original search.
+
 ## Check the released results
 
 From the repository root:

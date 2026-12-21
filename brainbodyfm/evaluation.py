@@ -13,7 +13,7 @@ from .config import BrainBodyFMConfig, DEFAULT_CONFIG
 from .metrics import age_conditioned_auroc, macro_site_auc
 from .models import ModelSpec
 from .tuning import fit_source_and_score_target, tune_source_transfer
-from .preprocess import as_matrix
+from .tuning import _as_matrix as as_matrix
 
 
 def _validate_inputs(

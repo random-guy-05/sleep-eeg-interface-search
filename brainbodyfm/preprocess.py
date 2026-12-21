@@ -12,20 +12,10 @@ from typing import Sequence
 
 import numpy as np
 
-try:
+try:  # scikit-learn is a declared project dependency, but keep imports clear.
     from sklearn.decomposition import PCA
-except ImportError:
+except Exception:  # pragma: no cover - import guard for lightweight installs
     PCA = None
-
-
-def as_matrix(X: object) -> np.ndarray:
-    """Treat a one-dimensional feature vector as one column."""
-    matrix = np.asarray(X.to_numpy() if hasattr(X, "to_numpy") else X, dtype=float)
-    if matrix.ndim == 1:
-        return matrix.reshape(-1, 1)
-    if matrix.ndim != 2:
-        raise ValueError(f"X must be 2-D, got {matrix.shape}.")
-    return matrix
 
 
 @dataclass(frozen=True)
@@ -66,7 +56,14 @@ class SourcePreprocessor:
 
     @staticmethod
     def _as_matrix(X: object) -> np.ndarray:
-        matrix = as_matrix(X)
+        if hasattr(X, "to_numpy"):
+            matrix = np.asarray(X.to_numpy(), dtype=float)
+        else:
+            matrix = np.asarray(X, dtype=float)
+        if matrix.ndim == 1:
+            matrix = matrix.reshape(-1, 1)
+        if matrix.ndim != 2:
+            raise ValueError(f"X must be 2-D, got shape {matrix.shape}.")
         if matrix.shape[1] == 0:
             raise ValueError("X must contain at least one feature.")
         return matrix

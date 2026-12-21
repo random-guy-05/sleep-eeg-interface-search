@@ -1,5 +1,4 @@
 """§30 qualitative review: print the three predeclared trajectories with prose from round logs."""
-import glob
 import json
 
 import pandas as pd

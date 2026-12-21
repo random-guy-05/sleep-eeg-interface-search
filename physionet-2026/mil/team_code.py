@@ -4,9 +4,7 @@ new-team-code.py — PhysioNet 2026 · Cognitive Impairment from PSG
 Architecture: Gated-Attention MIL (34-feature bags) + Random Forest tabular head.
 """
 
-################################################################################
 # Imports
-################################################################################
 
 import hashlib, json, os, random, sys, tempfile, warnings
 from collections import Counter
@@ -55,9 +53,7 @@ from helper_code import (
     get_standardized_race,
 )
 
-################################################################################
 # Paths & seed
-################################################################################
 
 SCRIPT_DIR       = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CSV_PATH = os.path.join(SCRIPT_DIR, 'channel_table.csv')
@@ -72,9 +68,7 @@ def _set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-################################################################################
 # Configuration
-################################################################################
 
 @dataclass
 class _MILConfig:
@@ -101,9 +95,7 @@ class _MILConfig:
     attn_dim:    int = 32
 
 
-################################################################################
 # Channel priority lists & bipolar rules
-################################################################################
 
 _EEG_PRIORITY  = ['c3-m2', 'c4-m1', 'f3-m2', 'f4-m1', 'c3', 'c4', 'f3', 'f4']
 _ECG_PRIORITY  = ['ecg', 'ekg', 'ecg-la', 'ecg l', 'ecg i', 'ecg ii']
@@ -117,9 +109,7 @@ _BIPOLAR_RULES = [
 ]
 
 
-################################################################################
 # Per-epoch feature extraction — 34 features (8+6+8+6+6)
-################################################################################
 
 def _welch_psd(sig: np.ndarray, fs: float):
     nperseg = min(max(int(fs * 4), 16), len(sig))
@@ -131,7 +121,7 @@ def _band_power(psd, freqs, lo, hi):
     return float(np.trapz(psd[m], freqs[m])) if np.any(m) else 0.0
 
 
-# ── Group A: EEG Delta Integrity (8 features) ─────────────────────────────────
+# Group A: EEG Delta Integrity (8 features)
 def compute_eeg_delta_features(
     sig:          Optional[np.ndarray],
     fs:           float,
@@ -188,7 +178,7 @@ def compute_eeg_delta_features(
         return np.zeros(8, dtype=np.float32)
 
 
-# ── Group B: EEG Spindle & Thalamocortical (6 features) ───────────────────────
+# Group B: EEG Spindle & Thalamocortical (6 features)
 def compute_eeg_spindle_features(
     sig:             Optional[np.ndarray],
     fs:              float,
@@ -252,7 +242,7 @@ def compute_eeg_spindle_features(
         return np.zeros(6, dtype=np.float32)
 
 
-# ── Group C: Autonomic & Arousal (8 features) ─────────────────────────────────
+# Group C: Autonomic & Arousal (8 features)
 def compute_autonomic_features(
     ecg_ep:           Optional[np.ndarray],
     fs_ecg:           float,
@@ -296,7 +286,7 @@ def compute_autonomic_features(
     return feats, updated_hr
 
 
-# ── Group D: Respiratory-Brain Coupling (6 features) ──────────────────────────
+# Group D: Respiratory-Brain Coupling (6 features)
 def compute_respiratory_features(
     spo2_ep:    Optional[np.ndarray],
     fs_spo2:    float,
@@ -320,7 +310,7 @@ def compute_respiratory_features(
                      resp_rem, resp_n3], dtype=np.float32)
 
 
-# ── Group E: Context & Position (6 features) ──────────────────────────────────
+# Group E: Context & Position (6 features)
 # prob_n2 and prob_rem are NOT exposed by CAISR — removed to avoid constant-zero slots.
 def compute_context_features(
     stage:            int,
@@ -336,9 +326,7 @@ def compute_context_features(
                      float(min(cycle_number, 6)), limb_present], dtype=np.float32)
 
 
-################################################################################
 # Bag-builder helpers
-################################################################################
 
 def _safe_slice(
     arr: Optional[np.ndarray], epoch_idx: int, epoch_sec: float, fs: float
@@ -396,11 +384,9 @@ def _stratified_sample_epochs(
     return features[np.sort(keep)]
 
 
-################################################################################
 # PSGBagBuilder
 # Patient-level pre-filtering: Butterworth + Hilbert run ONCE per patient,
 # cutting ~3800 filter calls (4 filters × 960 epochs) down to 4 total.
-################################################################################
 
 class PSGBagBuilder:
     """Converts one patient record → (N_epochs, 34) feature array, with disk cache."""
@@ -418,7 +404,7 @@ class PSGBagBuilder:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.rename_rules = load_rename_rules(channel_csv)
 
-    # ── cache ──────────────────────────────────────────────────────────────────
+    # cache
 
     def _cache_path(self, bids_folder: str, session_id: int) -> Path:
         key    = json.dumps({'b': bids_folder, 's': session_id,
@@ -427,7 +413,7 @@ class PSGBagBuilder:
         digest = hashlib.md5(key).hexdigest()[:10]
         return self.cache_dir / f"{bids_folder}_ses{session_id}_{digest}.npz"
 
-    # ── signal loading ──────────────────────────────────────────────────────────
+    # signal loading
 
     def _load_mapped_signals(
         self, bids_folder: str, site_id: str, session_id: int
@@ -471,7 +457,7 @@ class PSGBagBuilder:
                 return ch
         return None
 
-    # ── patient-level pre-filter (THE KEY OPTIMISATION) ───────────────────────
+    # patient-level pre-filter (THE KEY OPTIMISATION)
 
     @staticmethod
     def _prefilter(eeg, ecg, fs_eeg, fs_ecg):
@@ -503,7 +489,7 @@ class PSGBagBuilder:
 
         return pf
 
-    # ── main build ─────────────────────────────────────────────────────────────
+    # main build
 
     def build_patient(
         self, bids_folder: str, site_id: str, session_id: int
@@ -540,10 +526,6 @@ class PSGBagBuilder:
 
         prob_n3 = np.asarray(anno.get('caisr_prob_n3', np.zeros(n_ep)))
         prob_w  = np.asarray(anno.get('caisr_prob_w',  np.zeros(n_ep)))
-        # prob_n2 / prob_rem: try both known key variants, zero-fill if absent
-        # (CAISR does not currently expose these per challenge documentation)
-        prob_n2  = np.asarray(anno.get('caisr_prob_n2', anno.get('prob_n2', np.zeros(n_ep))))
-        prob_rem = np.asarray(anno.get('caisr_prob_r',  anno.get('prob_rem', np.zeros(n_ep))))
 
         mapped, mapped_fs = self._load_mapped_signals(bids_folder, site_id, session_id)
         eeg_ch  = self._pick(mapped, _EEG_PRIORITY)
@@ -630,9 +612,7 @@ class PSGBagBuilder:
         return features
 
 
-################################################################################
 # Dataset & collate
-################################################################################
 
 class _PSGDataset(Dataset):
     def __init__(
@@ -683,9 +663,7 @@ def _collate(batch):
     }
 
 
-################################################################################
 # Gated-Attention MIL model (~25K parameters)
-################################################################################
 
 class GatedAttentionMIL(nn.Module):
     def __init__(
@@ -735,10 +713,8 @@ class GatedAttentionMIL(nn.Module):
         return logits, attn
 
 
-################################################################################
 # Tabular feature extraction (16 features: 4 demographic + 12 CAISR)
 # BMI and race are excluded — both are site-confounded across hospitals.
-################################################################################
 
 def _extract_tabular_features(
     data_folder: str,
@@ -806,9 +782,7 @@ def _extract_tabular_features(
     return np.concatenate([demo_feats, algo_feats]).astype(np.float32)   # 16
 
 
-################################################################################
 # Training helpers
-################################################################################
 
 def _move(batch, device):
     return {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
@@ -867,9 +841,7 @@ def _evaluate(model, loader, device):
     return float(np.mean(losses)) if losses else 0.0, auroc, probs_all, labels_all
 
 
-################################################################################
 # Training pipeline helpers
-################################################################################
 
 def _load_labelled_records(data_folder: str) -> List[Dict]:
     demo_file   = os.path.join(data_folder, DEMOGRAPHICS_FILE)
@@ -1112,9 +1084,7 @@ def _calibrate_threshold(
 
 
 
-################################################################################
 # Required functions
-################################################################################
 
 def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     _set_seed(SEED)
@@ -1280,9 +1250,7 @@ def run_model(model, record, data_folder, verbose):
     return binary, probability
 
 
-################################################################################
 # Optional helpers
-################################################################################
 
 def save_model(model_folder, model):
     os.makedirs(model_folder, exist_ok=True)

@@ -25,7 +25,15 @@ class TuningResult:
     def inner_mean_auc(self) -> float:
         """Alias matching the notation used in the frozen analysis plan."""
         return self.inner_auc
-from .preprocess import as_matrix
+
+
+def _as_matrix(X: object) -> np.ndarray:
+    matrix = np.asarray(X.to_numpy() if hasattr(X, "to_numpy") else X, dtype=float)
+    if matrix.ndim == 1:
+        matrix = matrix.reshape(-1, 1)
+    if matrix.ndim != 2:
+        raise ValueError(f"X must be 2-D, got {matrix.shape}.")
+    return matrix
 
 
 def _site_indices(sites: Sequence[object]) -> dict[str, np.ndarray]:
@@ -73,7 +81,7 @@ def tune_source_transfer(
     and evaluates on the other institution.  No target-site labels or
     statistics are read by the tuner.
     """
-    matrix = as_matrix(X)
+    matrix = _as_matrix(X)
     labels = np.asarray(y, dtype=int).reshape(-1)
     age = np.asarray(ages, dtype=float).reshape(-1)
     site_index = _site_indices(sites)

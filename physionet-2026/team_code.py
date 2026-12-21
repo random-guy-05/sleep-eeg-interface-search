@@ -707,10 +707,6 @@ class PSGBagBuilder:
 
         prob_n3 = np.asarray(anno.get('caisr_prob_n3', np.zeros(n_ep)))
         prob_w  = np.asarray(anno.get('caisr_prob_w',  np.zeros(n_ep)))
-        # prob_n2 / prob_rem: try both known key variants, zero-fill if absent
-        # (CAISR does not currently expose these per challenge documentation)
-        prob_n2  = np.asarray(anno.get('caisr_prob_n2', anno.get('prob_n2', np.zeros(n_ep))))
-        prob_rem = np.asarray(anno.get('caisr_prob_r',  anno.get('prob_rem', np.zeros(n_ep))))
 
         mapped, mapped_fs = self._load_mapped_signals(bids_folder, site_id, session_id)
         eeg_delta_chs = self._pick_many(mapped, _EEG_DELTA_PRIMARY, limit=2)

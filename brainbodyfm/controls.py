@@ -203,7 +203,6 @@ def sparse_regularization_path(
     subjects = manifest[config.subject_column].astype(str).to_numpy()
     rows: list[dict[str, object]] = []
     for target_site in config.sites:
-        target_idx = np.flatnonzero(sites == target_site)
         source_sites = tuple(site for site in config.sites if site != target_site)
         source_idx = np.flatnonzero(np.isin(sites, source_sites))
         for C in model_spec.c_grid:

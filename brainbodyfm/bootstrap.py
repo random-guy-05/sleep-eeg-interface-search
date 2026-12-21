@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .config import BrainBodyFMConfig, DEFAULT_CONFIG
-from .preprocess import as_matrix
+from .tuning import _as_matrix as as_matrix
 from .execution import run_bounded_fit_tasks
 from .metrics import age_conditioned_auroc
 from .models import ModelSpec, fit_probe

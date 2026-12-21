@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,hashlib,collections,tempfile,importlib,math,re,sys
+import json,hashlib,tempfile,importlib,math,re,sys
 import pandas as pd
 import pymupdf
 ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT));PKG=ROOT/'agentic_search';REV=PKG/'ieee_access_revision';P=REV/'paper'
