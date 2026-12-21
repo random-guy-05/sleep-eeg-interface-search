@@ -1,14 +1,10 @@
-# Method Summaries
+# Sleep model methods
 
-## 1. Method in the original challenge entry
+The original entry reduced each night to 108 features. The [current model](../team_code.py) also learns which 30-second epochs contribute to a patient’s prediction.
 
-This section describes the original tabular entry. The [current implementation](../team_code.py) combines that approach with a model of sleep epochs.
+## Original tabular model
 
-### Overall framing
-
-The original challenge entry is still a patient-level tabular method, but it is materially stronger than the upstream stock example. It does **not** model PSG as an epoch sequence and does not use MIL, attention, or site-adversarial learning. Instead, it builds a fixed-length feature vector per patient and then performs classical model selection across several tree and linear candidates using grouped cross-validation and threshold tuning.
-
-The full pipeline is:
+We compared tree and linear classifiers using grouped or stratified cross-validation, then chose a decision threshold from out-of-fold probabilities.
 
 1. Load patient demographics from `demographics.csv`.
 2. Load the physiological EDF for that patient.
@@ -203,13 +199,7 @@ Methodologically, the original entry is best described as a **feature-engineered
 
 It sits between the public stock example and the much more ambitious `Physionet Updated` repo: stronger and more careful than the public baseline, but still fundamentally a tabular classical approach.
 
-## 2. Method Implemented in This PhysioNet Updated Repository
-
-This summary refers to the actual implementation in [team_code.py](../team_code.py), with design motivation additionally documented in [architecture_plan.md](architecture_plan.md). The separate [architecture_updated_plan.md](architecture_updated_plan.md) is a forward-looking feature plan; it is **not** the code currently being trained.
-
-### Overall architecture
-
-The updated repository replaces the shallow single-model baseline with a **two-head hybrid system**:
+## Current model
 
 1. A **gated-attention multi-instance learning (MIL)** model that treats each patient as a bag of 30-second epochs.
 2. A **whole-night stacked tabular ensemble** that summarizes the night at the patient level.
@@ -505,28 +495,6 @@ In practical terms, this repository implements a **hybrid biologically engineere
 - Extensive caching and preprocessing to keep the pipeline computationally feasible.
 
 Relative to the official example, it is a completely different method class.
-
-## 3. Short contrast
-
-The original entry is:
-
-- Single-vector.
-- Multi-model classical ML.
-- 108 engineered features.
-- Group-aware CV.
-- Threshold-tuned.
-- Still non-sequential and non-attention-based.
-
-This updated repository is:
-
-- Two-head.
-- Epoch-aware plus whole-night.
-- Attention-based.
-- Site-adversarial.
-- Stacked and blended.
-- Post-hoc calibrated.
-
-That is the central methodological difference.
 
 ## Sources
 

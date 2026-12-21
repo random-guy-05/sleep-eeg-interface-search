@@ -11,7 +11,12 @@ cd physionet-2026/mil
 python -m pip install -r requirements.txt
 python train_model.py -d /path/to/training_data -m model
 python run_model.py -d /path/to/holdout_data -m model -o holdout_outputs
-python evaluate_model.py -d /path/to/holdout_data -o holdout_outputs
+```
+
+If the holdout has labels, score the two CSV files separately from training.
+
+```sh
+python evaluate_model.py -d /path/to/holdout_data/demographics.csv -o holdout_outputs/demographics.csv
 ```
 
 The [original template instructions](UPSTREAM_README.md) describe the Challenge example and its data format. The [license](LICENSE) is included here.
