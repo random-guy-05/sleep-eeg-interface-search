@@ -1,15 +1,14 @@
-# Stronger Biological MIL Features Plan for Consistent 0.7+ AUROC
+# Proposed sleep features for the epoch model
 
-## Summary
+These experiments would test whether slow waves, spindle timing, autonomic responses to arousal and stage-specific breathing patterns improve prediction. The AUROC values below are development targets. See the [implemented model](../team_code.py) for the current features.
 
-Shift the next iteration entirely toward biologically richer MIL features and MIL-specific validation, not more regularization or training-geometry tweaks. The current `team_code.py` already captures the broad four failure modes, but it still uses relatively shallow proxies for the highest-value biology. The biggest remaining upside is to make the epoch feature set substantially more discriminative in the exact places where CI should surface: N3 slow-wave integrity, N2 spindle-slow-oscillation coupling, arousal-linked autonomic instability, and REM/N3 respiratory vulnerability.
+## Evaluation targets
 
-Target outcome:
 - Raise `S0001`-like large-holdout MIL AUROC from `~0.60` into the `0.65–0.70+` range
 - Raise weighted LOSO MIL AUROC from `~0.60` toward `0.67+`
-- Keep MIL as the dominant head by improving ranking quality, not by calibration tricks
+- Evaluate changes in ranking separately from calibration
 
-## Key Changes
+## Proposed changes
 
 ### 1. Upgrade Group A: N3 glymphatic / slow-wave biology
 

@@ -2,7 +2,7 @@
 
 Our [PhysioNet Challenge 2026](https://physionetchallenges.org/2026/) entry combines two predictions for each patient. A gated attention model weights 30-second sleep epochs. A stacked ensemble uses measurements from the whole night. We use out-of-fold predictions to choose the weight of each model in the final probability.
 
-[Model code](team_code.py) · [Methods](docs/METHOD_SUMMARIES.md) · [Architecture](docs/architecture_plan.md) · [Proposed extensions](docs/architecture_updated_plan.md) · [License](LICENSE)
+[Model code](team_code.py) · [Methods](docs/model-comparison.md) · [Architecture](docs/model-architecture.md) · [Proposed extensions](docs/proposed-sleep-features.md) · [License](LICENSE)
 
 Ivan Habib’s [alternative implementation](mil/) pairs gated attention with a random forest. Give each version its own environment, model directory and output directory.
 

@@ -499,5 +499,5 @@ Relative to the official example, it is a completely different method class.
 ## Sources
 
 - Updated implementation: [team_code.py](../team_code.py)
-- Updated design rationale: [architecture_plan.md](architecture_plan.md)
-- Forward-looking feature expansion plan: [architecture_updated_plan.md](architecture_updated_plan.md)
+- Updated design rationale: [model-architecture.md](model-architecture.md)
+- Forward-looking feature expansion plan: [proposed-sleep-features.md](proposed-sleep-features.md)

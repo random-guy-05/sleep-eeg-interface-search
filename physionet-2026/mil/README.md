@@ -2,6 +2,8 @@
 
 Ivan Habib’s version of the [2026 Challenge entry](../) combines predictions from 30-second sleep epochs with a whole-night random forest. The [model](team_code.py) implements its own feature processing. [mil_features.py](mil_features.py) is a separate feature extractor and is not imported by the model.
 
+See the [original architecture](../docs/model-architecture.md) for the shared design.
+
 ## Run this version
 
 From the root of the sleep EEG repository, use a fresh Python environment and run the following commands. Replace the data paths with directories containing authorized Challenge recordings. Use separate output folders for the two implementations.
