@@ -18,10 +18,17 @@ def digest(stream):
     return result.hexdigest()
 
 
+def unique_files(pairs):
+    files = dict(pairs)
+    if len(files) != len(pairs) or INDEX in files:
+        raise ValueError("Invalid file manifest: duplicate or self-referencing entry")
+    return files
+
+
 def verify_archive(path):
     """Read entries in place. Never extract or execute downloaded content."""
     with ZipFile(path) as archive:
-        expected = json.loads(archive.read(PREFIX + INDEX))
+        expected = json.loads(archive.read(PREFIX + INDEX), object_pairs_hook=unique_files)
         if not isinstance(expected, dict) or not expected:
             raise ValueError("Invalid file manifest")
         names = [item.filename for item in archive.infolist() if not item.is_dir()]

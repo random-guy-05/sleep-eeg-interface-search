@@ -14,7 +14,7 @@ class ArchiveTests(unittest.TestCase):
     def archive(self, entries, manifest=None):
         buffer = io.BytesIO()
         with ZipFile(buffer, "w") as archive:
-            archive.writestr(PREFIX + INDEX, json.dumps(self.expected if manifest is None else manifest))
+            archive.writestr(PREFIX + INDEX, json.dumps(self.expected) if manifest is None else manifest)
             for name, content in entries.items():
                 archive.writestr(PREFIX + name, content)
         return buffer
@@ -27,6 +27,11 @@ class ArchiveTests(unittest.TestCase):
             with self.subTest(entries=entries), self.assertRaises(ValueError):
                 verify_archive(self.archive(entries))
 
+    def test_rejects_duplicate_names_even_if_last_checksum_matches(self):
+        duplicate = '{"example":"wrong",' + json.dumps(self.expected)[1:]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            verify_archive(self.archive({"example": b"test"}, duplicate))
+
     def test_rejects_replaced_manifest(self):
         with self.assertRaisesRegex(ValueError, "manifest"):
-            verify_archive(self.archive({"example": b"test"}, {}))
+            verify_archive(self.archive({"example": b"test"}, "{}"))
