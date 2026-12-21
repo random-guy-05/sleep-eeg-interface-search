@@ -20,7 +20,7 @@ class ArchiveTests(unittest.TestCase):
         return buffer
 
     def test_valid(self):
-        verify_archive(self.archive({"example": b"test"}))
+        self.assertEqual(verify_archive(self.archive({"example": b"test"})), 1)
 
     def test_rejects_changed_files_and_incomplete_or_extra_entries(self):
         for entries in ({}, {"example": b"edit"}, {"example": b"test", "../extra": b""}):

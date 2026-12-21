@@ -119,54 +119,11 @@ def _luna_robust_choices() -> pd.DataFrame:
     return frame
 
 
-def _fixed_baselines() -> pd.DataFrame:
-    source = pd.read_csv(OUT / "final_selection_metrics.csv")
-    keep = source[
-        (
-            (source.method == "random_source_robust")
-            & (source.selector == "source_robust")
-            & source.budget.isin(BUDGETS)
-        )
-        | (
-            (source.method == "taxonomy_diverse_robust")
-            & (source.selector == "robust")
-            & source.budget.isin(BUDGETS)
-        )
-    ].copy()
-    keep["model"] = keep.method.map(
-        {"random_source_robust": "random", "taxonomy_diverse_robust": "taxonomy"}
-    )
-    keep["selection_role"] = "fixed_robust_baseline"
-    return keep[
-        [
-            "model",
-            "method",
-            "held_site",
-            "budget",
-            "seed",
-            "quartet_key",
-            "selected_C",
-            "target_auc",
-            "selection_role",
-        ]
-    ]
-
-
-def _holm(pvalues: list[float]) -> list[float]:
-    order = np.argsort(pvalues)
-    adjusted = np.ones(len(pvalues), float)
-    running = 0.0
-    for rank, index in enumerate(order):
-        running = max(running, min(1.0, (len(pvalues) - rank) * float(pvalues[index])))
-        adjusted[index] = running
-    return adjusted.tolist()
-
-
 def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     luna = _luna_choices()
     if set(luna.budget.astype(int)) != set(BUDGETS):
         raise ValueError("Luna has no valid selected choices at one or more budgets")
-    fixed = _fixed_baselines()
+    fixed = pb.fixed_baselines(pd.read_csv(OUT / "final_selection_metrics.csv"), BUDGETS)
     luna_scores = pd.read_csv(OUT / "luna_final_choice_scored.csv")
     luna = luna.merge(
         luna_scores[["held_site", "budget", "seed", "quartet_key", "target_auc"]],
@@ -357,7 +314,7 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 "holm_adjusted_p_six_luna_tests": np.nan,
             }
         )
-    adjusted = _holm([r["null_centered_two_sided_p"] for r in summary_rows])
+    adjusted = pb.holm_adjust([r["null_centered_two_sided_p"] for r in summary_rows])
     for row, p_adj in zip(summary_rows, adjusted):
         row["holm_adjusted_p_six_luna_tests"] = p_adj
 

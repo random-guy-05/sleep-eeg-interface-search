@@ -46,22 +46,11 @@ def _controllers() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _fixed_baselines() -> pd.DataFrame:
-    source = pd.read_csv(OUT / "final_selection_metrics.csv")
-    keep = source[
-        ((source.method == "random_source_robust") & (source.selector == "source_robust") & source.budget.isin(BUDGETS))
-        | ((source.method == "taxonomy_diverse_robust") & (source.selector == "robust") & source.budget.isin(BUDGETS))
-    ].copy()
-    keep["model"] = keep.method.map({"random_source_robust": "random", "taxonomy_diverse_robust": "taxonomy"})
-    keep["selection_role"] = "fixed_robust_baseline"
-    return keep[["model", "method", "held_site", "budget", "seed", "quartet_key", "selected_C", "target_auc", "selection_role"]]
-
-
 def main() -> pd.DataFrame:
     models = _controllers()
     if set(models.model) != {"luna", "opus"} or set(models.budget) != set(BUDGETS):
         raise ValueError("Both controller final-choice grids must have at least one valid trajectory per budget")
-    fixed = _fixed_baselines()
+    fixed = pb.fixed_baselines(pd.read_csv(OUT / "final_selection_metrics.csv"), BUDGETS)
     all_choices = pd.concat([models, fixed], ignore_index=True, sort=False)
     cache_path = PACKAGE / "analysis/output/controller_generalizability_predictions.parquet"
     target_path = PACKAGE / "runs/supplemental/held_site/generalizability_target_results_v2.parquet"
@@ -176,15 +165,9 @@ def main() -> pd.DataFrame:
                          "luna_n": int(len(models[(models.model == "luna") & (models.budget == budget)])),
                          "opus_n": int(len(models[(models.model == "opus") & (models.budget == budget)])),
                          "invalid_resamples": int(sum(invalid_by_site.values()))})
-    pvalues = np.array([r["null_centered_two_sided_p"] for r in rows])
-    order = np.argsort(pvalues)
-    adjusted = np.ones(len(rows))
-    running = 0.0
-    for rank, index in enumerate(order):
-        running = max(running, min(1.0, (len(rows) - rank) * pvalues[index]))
-        adjusted[index] = running
-    for i, row in enumerate(rows):
-        row["holm_adjusted_p_15_tests"] = float(adjusted[i])
+    adjusted = pb.holm_adjust([row["null_centered_two_sided_p"] for row in rows])
+    for row, p_adj in zip(rows, adjusted):
+        row["holm_adjusted_p_15_tests"] = p_adj
     result = pd.DataFrame(rows)
     result.to_csv(OUT / "controller_generalizability_participant_bootstrap.csv", index=False, float_format="%.8f")
     pd.DataFrame(prediction_rows).drop_duplicates().to_parquet(cache_path, index=False)

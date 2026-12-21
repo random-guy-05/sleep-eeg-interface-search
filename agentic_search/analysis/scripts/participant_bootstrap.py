@@ -90,7 +90,22 @@ def _score_one(site: str, key: str, c: float, target: pd.DataFrame) -> dict:
             "scores": np.asarray(prediction, float), "target_auc_recomputed": float(auc)}
 
 
-def _holm(pvalues: list[float]) -> list[float]:
+def fixed_baselines(source: pd.DataFrame, budgets) -> pd.DataFrame:
+    """Select the same robust baselines for both controller comparisons."""
+    random = (source.method == "random_source_robust") & (source.selector == "source_robust")
+    taxonomy = (source.method == "taxonomy_diverse_robust") & (source.selector == "robust")
+    keep = source.loc[(random | taxonomy) & source.budget.isin(budgets)].copy()
+    keep["model"] = keep.method.map(
+        {"random_source_robust": "random", "taxonomy_diverse_robust": "taxonomy"}
+    )
+    keep["selection_role"] = "fixed_robust_baseline"
+    return keep[[
+        "model", "method", "held_site", "budget", "seed", "quartet_key",
+        "selected_C", "target_auc", "selection_role",
+    ]]
+
+
+def holm_adjust(pvalues: list[float]) -> list[float]:
     order = np.argsort(pvalues)
     adjusted = np.ones(len(pvalues), float)
     running = 0.0
@@ -246,7 +261,7 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                              "design": "paired participant bootstrap stratified by outcome within held site; fixed selected quartets"})
         if comparator == "taxonomy_diverse_robust":
             tax_raw.append(p)
-    tax_adjusted = _holm(tax_raw)
+    tax_adjusted = holm_adjust(tax_raw)
     tax_lookup = {10: tax_adjusted[0], 25: tax_adjusted[1], 50: tax_adjusted[2]}
     for row in summary_rows:
         if "taxonomy_diverse_robust" in row["comparison"]:

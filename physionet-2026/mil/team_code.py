@@ -43,14 +43,12 @@ from helper_code import (
     derive_bipolar_signal,
     find_patients,
     load_age,
-    load_bmi,
     load_demographics,
     load_diagnoses,
     load_rename_rules,
     load_sex,
     load_signal_data,
     standardize_channel_names_rename_only,
-    get_standardized_race,
 )
 
 # Paths & seed
