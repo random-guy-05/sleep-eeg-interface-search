@@ -65,7 +65,9 @@ For the primary result, each run selects the candidate with the largest **minimu
 
 The sole model was GPT-6 Sol through Codex CLI, with medium reasoning effort. The controller supplied the fixed feature catalog and prior source-only scores, validated each batch of five proposed quartets, and ran the local source evaluator. The model did not receive shell, browser, evaluator, or target-label access. It was told not to request or use target information. On its final round, it received the full source-only history and selected one evaluated quartet.
 
-The opaque ablation substituted opaque IDs for feature names and taxonomy categories. The batch-semantic ablation retained names and categories but produced its 25 candidates in one batch without intermediate feedback. The model’s temperature was requested as 0.2, but Codex CLI did not expose a temperature control; actual sampling was provider-default and uncontrolled. Seeds were recorded and passed to calls, but they do not make provider-default sampling fully reproducible.
+The opaque ablation substituted opaque IDs for feature names and taxonomy categories. The batch-semantic ablation retained names and categories but produced its 25 candidates in one batch without intermediate feedback.
+
+We requested a temperature of 0.2. The client had no temperature control, so sampling used the provider default. We recorded and passed seeds with each call, but those seeds cannot guarantee identical proposals.
 
 ## 3. Search conditions and completed run counts
 
@@ -272,7 +274,7 @@ The corrected bootstrap analysis and final-choice recovery are post-target analy
 - The 338 participants are highly imbalanced by institution and outcome. I0002 contributes 43 participants and seven positives. Age conditioning further restricts the eligible positive-negative pairs.
 - The ten full-agent repetitions per site and budget estimate search variability on a fixed dataset. They do not create ten new cohorts or ten new institutions.
 - The random reference reorders one fixed bank; its 100 orderings do not represent 100 independently generated candidate banks.
-- Requested sampling temperature was not controllable through Codex CLI. Exact regeneration of model proposals is therefore not assured by the recorded seeds alone.
+- Sampling used the provider default. Repeating a run with the same seeds may produce different proposals.
 - Historical regression outputs used previously inspected target labels. Although isolated from the GPT-6 Sol prompt and excluded from the prospective manifest, this limits any claim that the project’s entire analysis team was blind to all target information.
 - The inferential contrasts were designed after outcomes were available, no multiplicity adjustment was made, and the bootstrap unit is a trajectory rather than a participant. They should be treated as exploratory support for the observed comparison, not confirmatory hypothesis tests.
 - No clinical decision threshold, calibration analysis, or deployment study is reported here. AUROC is a ranking measure.

@@ -4,9 +4,11 @@ This package runs the new four-head search separately from the retrospective pap
 
 ## Agent and evaluation boundary
 
-The sole model is **GPT-6 Sol at medium reasoning**. Codex CLI reports the configured MCP server as enabled but does not expose its tools to model turns. The controller therefore sends the model only the fixed head catalog and the trajectory's prior source-only metrics, validates each five-quartet proposal, and invokes the local source evaluator. The model has no shell, browser, MCP, target evaluator, or target-label access. On the last round, it receives the final source results in a separate turn and selects one evaluated quartet.
+The primary search used **GPT-6 Sol** with reasoning effort set to `medium`. Codex CLI listed the MCP server as enabled, but the model could not call its tools. The model had no shell, browser, target evaluator or target labels.
 
-The model's temperature is requested as 0.2, but Codex CLI does not expose a temperature setting. The run metadata records this as uncontrolled provider-default sampling; the selected reasoning effort is explicitly set to `medium`.
+The controller sent the fixed head catalog and prior source scores to the model. Each round, it validated five proposed quartets and scored them locally on the source sites. In a separate final turn, the model saw the updated scores and chose one of the evaluated quartets.
+
+The client had no temperature control. Run metadata distinguishes the requested temperature (0.2) from the provider default used for sampling.
 
 `data/source_folds/<held_site>.parquet` contains only the two visible source institutions. `data/participants.parquet` contains no outcome column. `sealed/target_labels.parquet` remains unopened during all candidate generation and source evaluation. Historical target-inspected quartets, including Stable4, are excluded from new searches.
 
