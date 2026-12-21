@@ -11,17 +11,9 @@ import pandas as pd
 
 from .config import BrainBodyFMConfig, DEFAULT_CONFIG
 from .metrics import age_conditioned_auroc, macro_site_auc
-from .models import FittedProbe, ModelSpec
-from .tuning import TuningResult, fit_source_and_score_target, tune_source_transfer
-
-
-def _as_matrix(X: object) -> np.ndarray:
-    matrix = np.asarray(X.to_numpy() if hasattr(X, "to_numpy") else X, dtype=float)
-    if matrix.ndim == 1:
-        matrix = matrix.reshape(-1, 1)
-    if matrix.ndim != 2:
-        raise ValueError(f"X must be 2-D, got {matrix.shape}.")
-    return matrix
+from .models import ModelSpec
+from .tuning import fit_source_and_score_target, tune_source_transfer
+from .preprocess import as_matrix
 
 
 def _validate_inputs(
@@ -203,7 +195,7 @@ def run_nested_loso(
     The inner tuner sees only the two source sites.  Once C is chosen, a fresh
     preprocessor and decoder are fit on all A+B and C is scored exactly once.
     """
-    matrix = _as_matrix(X)
+    matrix = as_matrix(X)
     if hyperparameter_grid is not None:
         model_spec = ModelSpec(
             name=model_spec.name,
@@ -335,7 +327,7 @@ def run_fixed_interface_loso(
     Mean/SD are fit on A+B separately for each outer fold; the supplied
     coefficients, signs, and outcome are never re-estimated.
     """
-    matrix = _as_matrix(X)
+    matrix = as_matrix(X)
     subjects, sites, y, ages = _validate_inputs(matrix, manifest, config)
     weights_arr = np.asarray(weights, dtype=float).reshape(-1)
     if len(weights_arr) != matrix.shape[1]:
@@ -461,7 +453,7 @@ def fit_source_normalization_by_outer_site(
     config: BrainBodyFMConfig = DEFAULT_CONFIG,
 ) -> tuple[dict[str, dict[str, np.ndarray]], dict[str, tuple[str, ...]]]:
     """Freeze imputation/normalization rules from a reference cohort only."""
-    matrix = _as_matrix(X)
+    matrix = as_matrix(X)
     if len(matrix) != len(manifest):
         raise ValueError("X and reference manifest must have equal row counts.")
     required = {config.subject_column, config.site_column}

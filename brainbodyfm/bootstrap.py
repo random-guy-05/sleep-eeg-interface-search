@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 import os
@@ -11,11 +11,10 @@ import numpy as np
 import pandas as pd
 
 from .config import BrainBodyFMConfig, DEFAULT_CONFIG
-from .evaluation import _as_matrix
+from .preprocess import as_matrix
 from .execution import run_bounded_fit_tasks
-from .metrics import age_conditioned_auroc, macro_site_auc
+from .metrics import age_conditioned_auroc
 from .models import ModelSpec, fit_probe
-from .preprocess import SourcePreprocessor
 from .tuning import tune_source_transfer
 
 
@@ -212,7 +211,7 @@ def run_selection_stability(
     workers: int = 1,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Bootstrap active heads and aggregate coordinate/family frequencies."""
-    matrix = _as_matrix(X)
+    matrix = as_matrix(X)
     if len(feature_names) != matrix.shape[1]:
         raise ValueError("feature_names length does not match X")
     subjects = manifest[config.subject_column].astype(str).to_numpy()

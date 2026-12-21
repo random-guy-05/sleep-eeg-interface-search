@@ -10,7 +10,6 @@ import pandas as pd
 from .config import BrainBodyFMConfig, DEFAULT_CONFIG
 from .evaluation import NestedEvaluationResult, run_nested_loso
 from .models import ModelSpec, fit_probe, make_model_spec
-from .preprocess import SourcePreprocessor
 from .tuning import tune_source_transfer
 
 

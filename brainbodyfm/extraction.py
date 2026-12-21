@@ -19,11 +19,9 @@ from .manifest import validate_subject_manifest
 from .representations import (
     STABLE4_COLUMNS,
     Representation,
-    align_representation,
     infer_latent_columns,
     infer_semantic_columns,
     load_cached_representation,
-    load_table_representation,
     representation_qc,
     write_extraction_manifest,
 )

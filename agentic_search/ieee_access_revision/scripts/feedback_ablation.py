@@ -133,16 +133,18 @@ def propose_one(site, seed, arm):
     logdir=OUT/f'controller_logs/{site}_{seed}_{arm}'
     logdir.mkdir(parents=True,exist_ok=True)
     (logdir/'system.txt').write_text(system); (logdir/'user.txt').write_text(user)
-    calls=[]; accepted=[]
+    calls = []
+    request = user
     for attempt in range(2):
-        request=user if attempt==0 else user+'\n\nYour previous batch was rejected. Repair it using only this controller feedback: '+json.dumps(errors)
         (logdir/f'request_{attempt+1}.txt').write_text(request)
         result=call_static('codex','gpt-6-sol',system,request,_proposal_schema(),
                            seed=seed+2018+attempt,reasoning_effort='medium',timeout_seconds=600)
         accepted,errors=valid_batch(result['answer'].get('candidates',[]),allowed,forbidden,opening)
         calls.append({**result,'validation_errors':errors})
         save(logdir/f'response_{attempt+1}.json',calls[-1])
-        if len(accepted)==5 and not errors: break
+        if len(accepted) == 5 and not errors:
+            break
+        request = user + '\n\nYour previous batch was rejected. Repair it using only this controller feedback: ' + json.dumps(errors)
     n_fallback=5-len(accepted)
     rng=random.Random(seed+(0 if arm=='feedback' else 100000))
     used=opening|{key(q) for q in accepted}
