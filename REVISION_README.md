@@ -1,12 +1,58 @@
-# IEEE Access analysis guide
+# Reproducing the sleep EEG results
 
-Current release: `ieee-access-v1`, including the October 19 selectors and joint uncertainty analysis. Start with [README.md](README.md) for results and public-data checks. Earlier entries in [REVISION_REPORT.md](REVISION_REPORT.md) describe the manuscript at those stages; the current analysis report is [BASELINE_AND_UNCERTAINTY_REPORT.md](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md).
+Start with the [aggregate checks](README.md#check-the-released-results). The [analysis report](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md) documents the released comparisons. See the [revision history](REVISION_REPORT.md) for earlier experiments.
 
-## Public checks
+## Code and saved results
 
-The root README gives commands for the ten unit tests, checking all joint contrast intervals against the saved aggregate draws, and regenerating the added tables and Figure 2. Those operations need no participant data or model calls.
+| Contents | Path |
+|---|---|
+| L1, univariate, greedy and one-shot selection | [`scripts/feature_selection_extension.py`](agentic_search/ieee_access_revision/scripts/feature_selection_extension.py) |
+| Joint run/participant bootstrap | [`scripts/joint_uncertainty.py`](agentic_search/ieee_access_revision/scripts/joint_uncertainty.py) |
+| Development exclusions and quartet overlap | [`scripts/extension_exclusion_and_overlap.py`](agentic_search/ieee_access_revision/scripts/extension_exclusion_and_overlap.py) |
+| Tables and Figure 2 | [`scripts/render_feature_selection_extension.py`](agentic_search/ieee_access_revision/scripts/render_feature_selection_extension.py) |
+| One-shot prompts and ten accepted responses | [`results/feature_selection_extension/one_shot/`](agentic_search/ieee_access_revision/results/feature_selection_extension/one_shot/) |
+| Source choices, costs and target summaries | [`results/feature_selection_extension/`](agentic_search/ieee_access_revision/results/feature_selection_extension/) |
+| Joint contrasts | [`joint_contrasts.csv`](agentic_search/ieee_access_revision/results/feature_selection_extension/joint_contrasts.csv) |
+| Saved aggregate joint draws | [`macro_bootstrap_draws.npz`](agentic_search/ieee_access_revision/results/feature_selection_extension/macro_bootstrap_draws.npz) |
+| Analysis report | [`BASELINE_AND_UNCERTAINTY_REPORT.md`](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md) |
 
-The release includes the accepted one-shot requests/responses, classical-selector source choices and costs, aggregate target results, all eight methods' exclusion summaries, and the 50,000 macro bootstrap draws. The manuscript and supplement are attached to the GitHub release. The code repository excludes individual-level data and IEEE template assets.
+## Regenerate tables and Figure 2
+
+The recorded numerical environment is Python 3.14, NumPy 2.5.1, pandas 3.0.3, SciPy 1.18.0, scikit-learn 1.9.0 and PyArrow 25.0.0. The original model client was Codex CLI 0.155.1. The added comparisons used 0.158.0, requesting `gpt-6-sol` at medium effort. Sampling was not seed-controlled, and the provider did not expose immutable model weights. One-shot calls were made after the original searches.
+
+Run from the repository root after the aggregate checks.
+
+```sh
+mkdir -p agentic_search/ieee_access_revision/paper
+.venv/bin/python3 -m agentic_search.ieee_access_revision.scripts.render_feature_selection_extension
+```
+
+The older `build_paper.py` creates an earlier manuscript draft. Use the current renderer above for the added comparisons. The matching compiled PDFs are release assets.
+
+## Verify the paper downloads
+
+From a clone of this repository, download the two PDFs and ZIP into a separate folder. With GitHub CLI installed, run
+
+```sh
+gh release download ieee-access-v1 --dir paper-downloads --pattern '*.pdf' --pattern '*.zip'
+python3 scripts/verify_release.py paper-downloads
+```
+
+If you downloaded the files manually, pass their folder to the second command. It uses only the Python standard library. It compares all three downloads against [pinned SHA-256 digests](scripts/ieee-access-v1.sha256), then checks every file against the manifest inside the ZIP without extracting it. A missing or changed file causes a nonzero exit.
+
+### Protocol snapshot
+
+The [protocol freeze](agentic_search/runs/protocol_freeze.json) records hashes for 26 execution files. Two files in the published ZIP differ from that record, [run_trajectories.py](agentic_search/agents/run_trajectories.py) and [make_figures.py](agentic_search/analysis/make_figures.py). The checkout preserves the ZIP versions of those files. Checking the archive and reproducing the aggregate statistics cannot establish which versions ran during the original search.
+
+Use the manifest inside the ZIP for the original archive. The repository’s `RELEASE_SHA256.json` reflects a later wording clarification in the [baseline report](agentic_search/ieee_access_revision/BASELINE_AND_UNCERTAINTY_REPORT.md) about feature names and category labels. On the main branch, local machine paths in three historical error logs have been abbreviated to protect contact details. The logged predictions and scores are unchanged.
+
+## Participant data
+
+Participant-level outcomes, demographics, features, predictions, raw EEG, membership links, pretrained weights and credentials are excluded. Full fitting and resampling require authorized [Human Sleep Project/Challenge access](https://moody-challenge.physionet.org/2026/) and the corresponding private inputs. `PRIVATE_INPUT_HASHES.json` identifies the archived inputs without disclosing them.
+
+The [pretrained-model repository](https://github.com/bdsp-core/philosophers-stone) describes extraction and its [training/development provenance](https://github.com/bdsp-core/philosophers-stone/tree/master/paper/provenance). Missing historical selection/extraction records and the unverified original checkpoint prevent complete reconstruction from raw downloads alone. Recomputing the saved-model intervals requires the corresponding private predictions; the public aggregate draws support checking the reported joint intervals.
+
+The original searches preceded the added selectors and exclusion analyses. The focal contrasts were not preregistered.
 
 ## Inputs for authorized-data reruns
 
