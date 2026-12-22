@@ -1569,53 +1569,34 @@ def _load_labelled_records(data_folder: str) -> List[Dict]:
     return records
 
 
+def _cache_records(records, cfg, verbose, worker, *paths):
+    config = asdict(cfg)
+    job = joblib.delayed(worker)
+    results = joblib.Parallel(
+        n_jobs=int(cfg.n_cache_workers) or -1,
+        backend='loky',
+        verbose=10 if verbose else 0,
+    )(job(*paths, config, record) for record in records)
+    return int(sum(results))
+
+
 def _build_cache_parallel(builder, records, cfg, verbose):
     if not records:
         return 0
-
-    n_jobs = int(cfg.n_cache_workers) if int(cfg.n_cache_workers) != 0 else -1
-    cfg_dict = asdict(cfg)
-    work = joblib.delayed(_cache_single_record)
-    results = joblib.Parallel(
-        n_jobs=n_jobs,
-        backend='loky',
-        verbose=10 if verbose else 0,
-    )(
-        work(
-            str(builder.data_folder),
-            str(builder.cache_dir),
-            builder.channel_csv,
-            cfg_dict,
-            record,
-        )
-        for record in records
+    return _cache_records(
+        records, cfg, verbose, _cache_single_record,
+        str(builder.data_folder), str(builder.cache_dir), builder.channel_csv,
     )
-    return int(sum(results))
 
 
 def _build_tabular_cache_parallel(whole_builder, mil_builder, records, cfg, verbose):
     if not records:
         return 0
-
-    n_jobs = int(cfg.n_cache_workers) if int(cfg.n_cache_workers) != 0 else -1
-    cfg_dict = asdict(cfg)
-    work = joblib.delayed(_cache_single_tabular_record)
-    results = joblib.Parallel(
-        n_jobs=n_jobs,
-        backend='loky',
-        verbose=10 if verbose else 0,
-    )(
-        work(
-            str(whole_builder.data_folder),
-            str(whole_builder.cache_dir),
-            str(mil_builder.cache_dir),
-            mil_builder.channel_csv,
-            cfg_dict,
-            record,
-        )
-        for record in records
+    return _cache_records(
+        records, cfg, verbose, _cache_single_tabular_record,
+        str(whole_builder.data_folder), str(whole_builder.cache_dir),
+        str(mil_builder.cache_dir), mil_builder.channel_csv,
     )
-    return int(sum(results))
 
 
 def _has_both_classes(records: List[Dict]) -> bool:
@@ -1898,29 +1879,24 @@ def _get_mil_embeddings(
             if features is None or len(features) < cfg.min_valid_epochs:
                 raise ValueError("insufficient epochs for MIL embedding")
             _, bag_emb, attn = _predict_mil_outputs(model, features, cfg, device, normalizer=normalizer)
-            embeddings.append(bag_emb)
-            topk = np.argsort(attn[:len(features)])[-5:][::-1].tolist()
-            attention_reviews.append({
-                'site_id': r['site_id'],
-                'bids_folder': r['bids_folder'],
-                'session_id': int(r['session_id']),
-                'top_epoch_indices': [int(i) for i in topk],
-                'top_attention': [float(attn[i]) for i in topk],
-            })
+            top_epochs = np.argsort(attn[:len(features)])[-5:][::-1].tolist()
+            weights = [float(attn[i]) for i in top_epochs]
         except Exception as exc:
             failures += 1
             if strict:
                 raise RuntimeError(
                     f"MIL embedding failed for {r['site_id']}/{r['bids_folder']} ses-{r['session_id']}: {exc}"
                 ) from exc
-            embeddings.append(np.zeros(cfg.embed_dim, dtype=np.float32))
-            attention_reviews.append({
-                'site_id': r['site_id'],
-                'bids_folder': r['bids_folder'],
-                'session_id': int(r['session_id']),
-                'top_epoch_indices': [],
-                'top_attention': [],
-            })
+            bag_emb = np.zeros(cfg.embed_dim, dtype=np.float32)
+            top_epochs, weights = [], []
+        embeddings.append(bag_emb)
+        attention_reviews.append({
+            'site_id': r['site_id'],
+            'bids_folder': r['bids_folder'],
+            'session_id': int(r['session_id']),
+            'top_epoch_indices': top_epochs,
+            'top_attention': weights,
+        })
         if verbose and _should_log_progress(idx, total, every=50):
             print(f'  [{progress_label}] {idx}/{total}')
     if failures and verbose:
