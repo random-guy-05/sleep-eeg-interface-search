@@ -12,13 +12,7 @@ import pandas as pd
 from .config import DEFAULT_SITES
 
 
-MANIFEST_COLUMNS: tuple[str, ...] = (
-    "subject_id",
-    "record_id",
-    "site",
-    "age",
-    "sex",
-    "outcome",
+BOOLEAN_FLAGS = (
     "in_original_338",
     "potential_locked_replication",
     "has_semantic_841",
@@ -26,6 +20,16 @@ MANIFEST_COLUMNS: tuple[str, ...] = (
     "has_stable4_heads",
     "included_primary_semantic",
     "included_latent_comparison",
+)
+
+MANIFEST_COLUMNS: tuple[str, ...] = (
+    "subject_id",
+    "record_id",
+    "site",
+    "age",
+    "sex",
+    "outcome",
+    *BOOLEAN_FLAGS,
 )
 
 
@@ -46,9 +50,7 @@ def _binary_outcome(values: pd.Series) -> pd.Series:
         else 0 if str(value).strip().lower() in {"0", "false", "no", "negative"}
         else np.nan
     )
-    numeric = pd.to_numeric(values, errors="coerce")
-    converted = converted.where(converted.notna(), numeric)
-    return converted
+    return converted.where(converted.notna(), pd.to_numeric(values, errors="coerce"))
 
 
 def _boolean_flags(values: object) -> pd.Series:
@@ -77,8 +79,9 @@ def validate_subject_manifest(
     frame["subject_id"] = frame["subject_id"].astype(str).str.strip()
     if frame["subject_id"].eq("").any() or frame["subject_id"].str.lower().eq("nan").any():
         raise ValueError("subject_id must be non-empty and non-null.")
-    if frame["subject_id"].duplicated().any():
-        dupes = frame.loc[frame["subject_id"].duplicated(), "subject_id"].tolist()
+    duplicates = frame["subject_id"].duplicated()
+    if duplicates.any():
+        dupes = frame.loc[duplicates, "subject_id"].tolist()
         raise ValueError(f"Each subject must contribute exactly one row; duplicates: {dupes[:5]}")
     allowed_sites = tuple(str(site) for site in sites)
     frame["site"] = frame["site"].astype(str).str.strip()
@@ -92,15 +95,7 @@ def validate_subject_manifest(
     if frame["outcome"].isna().any() or not frame["outcome"].isin([0, 1]).all():
         raise ValueError("outcome must contain only binary 0/1 values.")
     frame["outcome"] = frame["outcome"].astype(int)
-    for flag in (
-        "in_original_338",
-        "potential_locked_replication",
-        "has_semantic_841",
-        "has_latent_1024",
-        "has_stable4_heads",
-        "included_primary_semantic",
-        "included_latent_comparison",
-    ):
+    for flag in BOOLEAN_FLAGS:
         if flag in frame.columns:
             frame[flag] = _boolean_flags(frame[flag])
     if require_exact_columns:
