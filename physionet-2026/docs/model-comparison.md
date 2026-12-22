@@ -174,57 +174,13 @@ It:
 
 That threshold is stored with the model artifact and reused during inference.
 
-### Inference path
+### Inference
 
-At inference time, the code:
-
-1. Rebuilds the same 108-dimensional feature vector.
-2. Applies the saved classifier.
-3. Extracts class probability through `predict_proba`, `decision_function`, or `predict` fallback logic.
-4. Converts probability to binary output using the tuned threshold.
-
-So the binary decision rule is learned from CV behavior rather than hard-coded.
-
-### Methodological character of the original entry
-
-Methodologically, the original entry is best described as a **feature-engineered patient-level classical ML system**:
-
-- One vector per patient.
-- No sequence modeling.
-- No epoch attention.
-- No site-adversarial representation learning.
-- Explicit grouped cross-validation.
-- Multi-model selection instead of one fixed estimator.
-- Threshold optimization for the final operating point.
-
-It sits between the public stock example and the much more ambitious `Physionet Updated` repo: stronger and more careful than the public baseline, but still fundamentally a tabular classical approach.
+The saved classifier scores the same 108 features using `predict_proba`, `decision_function` or, as a fallback, `predict`. The tuned threshold determines the label.
 
 ## Current model
 
-1. A **gated-attention multi-instance learning (MIL)** model that treats each patient as a bag of 30-second epochs.
-2. A **whole-night stacked tabular ensemble** that summarizes the night at the patient level.
-
-These heads produce:
-
-- `P_mil`: probability from the MIL head.
-- `P_tab`: probability from the tabular stack.
-
-The final prediction is a calibrated blend:
-
-- `P_final = alpha * P_mil + (1 - alpha) * P_tab`
-
-where `alpha` is chosen from out-of-fold performance rather than fixed by hand.
-
-### Core shift from the original baseline
-
-The biggest methodological change is that the updated code stops treating PSG as one flat patient vector. Instead, it explicitly models:
-
-- Which **epochs** are informative.
-- How sleep-stage context changes feature meaning.
-- How site shift affects performance.
-- How a whole-night summary can complement an attention-based epoch model.
-
-So the updated method is not just “more features”; it changes the learning problem from single-vector classification to **bag-level attention learning plus ensemble fusion**.
+Gated multi-instance learning (MIL) weights 30-second epochs. The tabular ensemble summarizes the whole night. Out-of-fold predictions determine `alpha` in the blend `alpha * P_mil + (1 - alpha) * P_tab`.
 
 ### Head 1: epoch-level biological MIL
 
@@ -470,34 +426,12 @@ After OOF prediction generation, it performs:
 
 This means the final binary output is not simply “probability > 0.5”. It is a tuned operating point selected from OOF behavior.
 
-### Final inference path
+### Inference
 
-At inference time:
-
-1. The MIL builder extracts epoch features for the patient and produces `P_mil`.
-2. The whole-night builder creates the tabular feature vector and produces `P_tab`.
-3. If both heads succeed, they are blended with the learned `alpha`.
-4. The blended probability is post-hoc calibrated.
-5. The final binary label is produced using the learned threshold.
-
-If one head fails, the system can fall back to the other rather than failing outright.
-
-### Methodological character of the updated repository
-
-In practical terms, this repository implements a **hybrid biologically engineered, site-aware, two-head ensemble**:
-
-- Epoch-level attention model for localized pathology.
-- Whole-night stacked ensemble for macro-level summary information.
-- Explicit leave-one-site-out model selection.
-- Site-adversarial representation learning.
-- Post-hoc probability calibration.
-- Learned fusion and threshold selection.
-- Extensive caching and preprocessing to keep the pipeline computationally feasible.
-
-Relative to the official example, it is a completely different method class.
+When both models succeed, the pipeline calibrates the blended probability and applies the learned threshold. If one model fails, the other can still produce a prediction.
 
 ## Sources
 
-- Updated implementation: [team_code.py](../team_code.py)
-- Updated design rationale: [model-architecture.md](model-architecture.md)
-- Forward-looking feature expansion plan: [proposed-sleep-features.md](proposed-sleep-features.md)
+- [team_code.py](../team_code.py)
+- Early design · [model-architecture.md](model-architecture.md)
+- [proposed-sleep-features.md](proposed-sleep-features.md)

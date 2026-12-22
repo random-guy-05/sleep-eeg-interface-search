@@ -2,7 +2,7 @@
 
 Arnav Mana and Ivan Habib, Los Gatos High School.
 
-We selected four of 539 physiological features at two hospitals, fit a logistic regression model and tested it at the third. We repeated the comparison with each hospital held out in turn. The study included 338 participants.
+Using 338 participants across three hospitals, we selected four of 539 features at two sites and tested an L2 logistic regression at the third. Each hospital served as the test site once.
 
 **The best-performing selection method varied by hospital.** With ten evaluations, language-model search averaged 0.630 AUROC and random search averaged 0.564. The 95% interval for the difference included zero (−0.0034 to 0.1374).
 
@@ -10,7 +10,7 @@ We selected four of 539 physiological features at two hospitals, fit a logistic 
 
 ## Results
 
-Each method selected four features for the same L2 logistic regression model. Scores are age-conditioned AUROCs, averaged equally across hospitals.
+Each hospital contributes equally to the mean age-conditioned AUROC.
 
 | Method | Macro AUROC | Feature-selection work per hospital |
 |---|---:|---|
@@ -31,7 +31,7 @@ The cohort was enriched for the outcome. At S0001, 121 of 128 participants match
 
 ## Check the released results
 
-Run these checks from the repository root with Python 3.14. They use saved aggregates and require no patient records or model credentials.
+From the repository root, use Python 3.14 and the saved aggregates. No patient records or model credentials are required.
 
 ```sh
 python3 -m venv .venv
