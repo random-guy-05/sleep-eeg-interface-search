@@ -1283,15 +1283,12 @@ class WholeNightFeatureBuilder:
 
         arch_feats = np.zeros(20, dtype=np.float32)
         if valid_stages.size:
-            stage_masks = {stage: (valid_stages == stage) for stage in [1, 2, 3, 4, 5]}
-            stage_pcts = [float(np.mean(stage_masks[s])) for s in [1, 2, 3, 4, 5]]
+            arch_feats[:5] = [np.mean(valid_stages == stage) for stage in range(1, 6)]
             sleep_mask = valid_stages != 5
-            efficiency = float(np.mean(sleep_mask))
-            transitions = np.count_nonzero(valid_stages[1:] != valid_stages[:-1]) / max(total_hours, 1e-6)
-            arch_feats[:5] = np.asarray(stage_pcts, dtype=np.float32)
-            arch_feats[5] = efficiency
-            arch_feats[6] = stage_pcts[0]
-            arch_feats[7] = float(transitions)
+            arch_feats[5] = np.mean(sleep_mask)
+            arch_feats[6] = arch_feats[0]
+            transitions = np.count_nonzero(valid_stages[1:] != valid_stages[:-1])
+            arch_feats[7] = transitions / max(total_hours, 1e-6)
             bout_stats: List[float] = []
             for stage in [1, 2, 4]:
                 runs = _run_lengths(valid_stages == stage)
@@ -1864,22 +1861,6 @@ def _get_mil_embeddings(
     if failures and verbose:
         print(f'[MIL] warning: zero embeddings used for {failures} records during feature fusion')
     return np.asarray(embeddings, dtype=np.float32), attention_reviews
-
-
-def _positive_class_probability(model, x_scaled: np.ndarray) -> float:
-    proba = np.asarray(model.predict_proba(x_scaled), dtype=np.float64)
-    classes = np.asarray(getattr(model, "classes_", []))
-    if proba.ndim != 2 or proba.shape[0] == 0:
-        raise ValueError("predict_proba returned invalid shape")
-    if proba.shape[1] == 1:
-        if classes.size == 1 and int(classes[0]) == 1:
-            return 1.0
-        return 0.0
-    if classes.size > 0 and 1 in classes:
-        idx = int(np.where(classes == 1)[0][0])
-    else:
-        idx = 1
-    return float(np.clip(proba[0, idx], 0.0, 1.0))
 
 
 def _record_key(record: Dict) -> Tuple[str, str, int]:
