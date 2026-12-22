@@ -71,8 +71,6 @@ def load_inputs():
 
 
 def reps_for_split(stable, bhs, selected, train, test):
-    # Stable4's feature names/signs/weights are frozen; its source normalization
-    # follows the CinC procedure. A scalar ridge link to each task is learned.
     scaler = StandardScaler()
     sa = scaler.fit_transform(stable[train])
     sb = scaler.transform(stable[test])
@@ -84,7 +82,6 @@ def reps_for_split(stable, bhs, selected, train, test):
     scale = StandardScaler()
     qa = scale.fit_transform(selected[train])
     qb = scale.transform(selected[test])
-    # Rescale the one-dimensional Stable4 score, preserving its composition.
     scale = StandardScaler()
     fa = scale.fit_transform(fixed_a[:, None])
     fb = scale.transform(fixed_b[:, None])
@@ -292,8 +289,6 @@ def main():
                             ),
                         )
                     )
-            # The positive control is observed demographic prediction versus a
-            # training-mean intercept; it is empirical and may itself be null.
             delta = boot[:, MODELS.index("demographics")] - boot[:, MODELS.index("intercept")]
             lo, hi = np.quantile(delta, [0.025, 0.975])
             rows.append(

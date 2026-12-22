@@ -106,8 +106,6 @@ def evaluate(f, semantic, names, bhs, selection, extra=False):
         aa, bb = covariates(a, b)
         za, zb = outcome_reference(ya, yb)
 
-        # Small fixed ridge protects singular nuisance columns and source-only
-        # spline extrapolation. The penalty is not tuned to target performance.
         def fit(train, target):
             mean = train.mean(0)
             scale = train.std(0)

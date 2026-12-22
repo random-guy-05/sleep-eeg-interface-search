@@ -47,7 +47,6 @@ from helper_code import (
     standardize_channel_names_rename_only,
 )
 
-# Paths & seed
 
 SCRIPT_DIR       = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CSV_PATH = os.path.join(SCRIPT_DIR, 'channel_table.csv')
@@ -90,17 +89,12 @@ def _should_log_progress(index: int, total: int, every: int = 50) -> bool:
     return (index % max(1, every)) == 0
 
 
-# Configuration
 
 @dataclass
 class _MILConfig:
-    # Bag construction
-    # 960 = ~8-hour night at 30-s epochs; keeps full recording for most patients.
-    # Stratified sampling by sleep stage activates only if the recording is longer.
     max_epochs_per_patient: int   = 960
     min_valid_epochs:       int   = 5
 
-    # Training
     num_train_epochs: int   = 160
     batch_size:       int   = 16
     lr:               float = 2e-4
@@ -126,14 +120,12 @@ class _MILConfig:
 
     mil_embedding_fusion_min_auc: float = 0.62
 
-    # Model  — 44 features: A(8)+B(6)+C(8)+D(6)+E(6)+F(10)
     feature_dim: int = 44
     hidden_dim:  int = 128
     embed_dim:   int = 64
     attn_dim:    int = 32
 
 
-# Channel priority lists & bipolar rules
 
 _EEG_DELTA_PRIMARY    = ['f3-m2', 'f4-m1', 'f3', 'f4']
 _EEG_DELTA_FALLBACK   = ['c3-m2', 'c4-m1', 'c3', 'c4']
@@ -150,7 +142,6 @@ _BIPOLAR_RULES = [
 ]
 
 
-# Shared signal helpers
 
 def _load_mapped_signals_for_record(
     data_folder: str,
@@ -238,7 +229,6 @@ def _safe_auc(y_true: np.ndarray, scores: np.ndarray) -> float:
     return float(roc_auc_score(y_true, scores)) if np.unique(y_true).size > 1 else 0.5
 
 
-# Per-epoch feature extraction — 44 features (8+6+8+6+6+10)
 
 def _welch_psd(sig: np.ndarray, fs: float):
     nperseg = min(max(int(fs * 4), 16), len(sig))
@@ -250,11 +240,10 @@ def _band_power(psd, freqs, lo, hi):
     return float(np.trapz(psd[m], freqs[m])) if np.any(m) else 0.0
 
 
-# Group A: EEG Delta Integrity (8 features)
 def compute_eeg_delta_features(
     sig:          Optional[np.ndarray],
     fs:           float,
-    delta_env_ep: Optional[np.ndarray] = None,   # patient-level pre-filtered envelope slice
+    delta_env_ep: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     if sig is None or len(sig) < max(int(fs * 2), 32):
         return np.zeros(8, dtype=np.float32)
@@ -307,7 +296,6 @@ def compute_eeg_delta_features(
         return np.zeros(8, dtype=np.float32)
 
 
-# Group B: EEG Spindle & Thalamocortical (6 features)
 def compute_eeg_spindle_features(
     sig:             Optional[np.ndarray],
     fs:              float,
@@ -371,7 +359,6 @@ def compute_eeg_spindle_features(
         return np.zeros(6, dtype=np.float32)
 
 
-# Group C: Autonomic & Arousal (8 features)
 def compute_autonomic_features(
     ecg_ep:           Optional[np.ndarray],
     fs_ecg:           float,
@@ -415,7 +402,6 @@ def compute_autonomic_features(
     return feats, updated_hr
 
 
-# Group D: Respiratory-Brain Coupling (6 features)
 def compute_respiratory_features(
     spo2_ep:    Optional[np.ndarray],
     fs_spo2:    float,
@@ -439,8 +425,6 @@ def compute_respiratory_features(
                      resp_rem, resp_n3], dtype=np.float32)
 
 
-# Group E: Context & Position (6 features)
-# prob_n2 and prob_rem are NOT exposed by CAISR — removed to avoid constant-zero slots.
 def compute_context_features(
     stage:            int,
     prob_n3:          float,
@@ -455,7 +439,6 @@ def compute_context_features(
                      float(min(cycle_number, 6)), limb_present], dtype=np.float32)
 
 
-# Group F: Transition & Vulnerable-State Burden (10 features)
 def compute_transition_context_features(
     stage: int,
     prev_stage: int,
@@ -484,7 +467,6 @@ def compute_transition_context_features(
     ], dtype=np.float32)
 
 
-# Bag-builder helpers
 
 def _safe_slice(
     arr: Optional[np.ndarray], epoch_idx: int, epoch_sec: float, fs: float
@@ -529,7 +511,6 @@ def _stratified_sample_epochs(
     rng = np.random.default_rng(seed)
     unique, counts = np.unique(stages, return_counts=True)
     alloc = np.round(counts / counts.sum() * max_n).astype(int)
-    # Fix rounding so total == max_n
     diff = max_n - alloc.sum()
     if diff != 0:
         alloc[np.argmax(counts)] += diff
@@ -542,8 +523,6 @@ def _stratified_sample_epochs(
     return features[np.sort(keep)]
 
 
-# Patient-level pre-filtering: Butterworth + Hilbert run once per patient,
-# cutting ~3800 filter calls (4 filters × 960 epochs) down to 4 total.
 
 class PSGBagBuilder:
     """Cache a matrix of per-epoch features for each recording."""
@@ -564,7 +543,6 @@ class PSGBagBuilder:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.rename_rules = load_rename_rules(channel_csv)
 
-    # cache
 
     def _cache_path(self, bids_folder: str, site_id: str, session_id: int) -> Path:
         key    = json.dumps({'b': bids_folder, 'site': site_id, 's': session_id,
@@ -574,7 +552,6 @@ class PSGBagBuilder:
         digest = hashlib.md5(key).hexdigest()[:10]
         return self.cache_dir / f"{site_id}_{bids_folder}_ses{session_id}_{digest}.npz"
 
-    # signal loading
 
     def _load_mapped_signals(
         self, bids_folder: str, site_id: str, session_id: int
@@ -628,7 +605,6 @@ class PSGBagBuilder:
                     break
         return picks
 
-    # patient-level pre-filter (THE KEY OPTIMISATION)
 
     @staticmethod
     def _prefilter_eeg(eeg, fs_eeg):
@@ -659,7 +635,6 @@ class PSGBagBuilder:
                 return None
         return None
 
-    # main build
 
     def build_patient(
         self, bids_folder: str, site_id: str, session_id: int
@@ -676,7 +651,6 @@ class PSGBagBuilder:
                     return cached
             except Exception:
                 pass
-            # Corrupt/stale cache entry: force rebuild.
             cache.unlink(missing_ok=True)
 
         anno_path = (self.data_folder / ALGORITHMIC_ANNOTATIONS_SUBFOLDER / site_id
@@ -695,9 +669,6 @@ class PSGBagBuilder:
 
         n_ep = len(stages)
 
-        # Load annotation traces and infer their actual sampling rates from array length.
-        # resp_caisr / limb_caisr are typically 1 Hz (30 samples/epoch).
-        # arousal_caisr may be 1 or 2 Hz depending on CAISR version.
         resp_arr  = np.asarray(anno.get('resp_caisr',    np.zeros(n_ep * 30)))
         arous_arr = np.asarray(anno.get('arousal_caisr', np.zeros(n_ep * 30)))
         limb_arr  = np.asarray(anno.get('limb_caisr',    np.zeros(n_ep * 30)))
@@ -722,8 +693,6 @@ class PSGBagBuilder:
         fs_ecg  = mapped_fs.get(ecg_ch,  256.0) if ecg_ch  else 256.0
         fs_spo2 = mapped_fs.get(spo2_ch,   1.0) if spo2_ch else   1.0
 
-        # Pre-filter ONCE per selected EEG lead. Delta uses bilateral frontal EEG
-        # when available; spindle uses bilateral central EEG when available.
         eeg_pf = {}
         for ch in sorted(set(eeg_delta_chs + eeg_spindle_chs)):
             eeg_pf[ch] = self._prefilter_eeg(mapped.get(ch), mapped_fs.get(ch, 256.0))
@@ -821,7 +790,7 @@ class PSGBagBuilder:
             if not self.cfg.enable_transition_context_features:
                 ff = np.zeros(10, dtype=np.float32)
 
-            epoch_vec = np.concatenate([fa, fb, fc, fd, fe, ff])   # 44
+            epoch_vec = np.concatenate([fa, fb, fc, fd, fe, ff])
             all_feats.append(epoch_vec)
             all_stages.append(stage)
             prev_stage = stage
@@ -837,7 +806,6 @@ class PSGBagBuilder:
         features   = np.stack(all_feats).astype(np.float32)
         stage_arr  = np.array(all_stages, dtype=np.int32)
 
-        # Stratified cap — preserves stage distribution if recording > max_epochs
         if len(features) > self.cfg.max_epochs_per_patient:
             features = _stratified_sample_epochs(
                 features, stage_arr, self.cfg.max_epochs_per_patient,
@@ -927,7 +895,6 @@ def _fit_mil_feature_normalizer(
     return {'mean': mean, 'std': std}
 
 
-# Dataset & collate
 
 class _PSGDataset(Dataset):
     def __init__(
@@ -986,7 +953,6 @@ def _collate(batch):
     }
 
 
-# Gated-Attention MIL model (~25K parameters)
 
 class _GradientReversalFn(torch.autograd.Function):
     @staticmethod
@@ -1059,7 +1025,6 @@ class GatedAttentionMIL(nn.Module):
         return logits, attn, bag_emb, site_logits
 
 
-# Whole-night tabular feature extraction
 
 def _safe_mean(arr: np.ndarray) -> float:
     return float(np.mean(arr)) if arr.size else 0.0
@@ -1366,7 +1331,6 @@ class WholeNightFeatureBuilder:
             conf_feats.extend([_safe_mean(arr), _safe_std(arr)])
         conf_feats_arr = np.asarray(conf_feats, dtype=np.float32)
 
-        # Aggregate cached biological features into whole-night statistics.
         agg_feature_idx = [0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24, 25, 27, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43]
         agg_cols = (
             epoch_feats[:, agg_feature_idx]
@@ -1424,7 +1388,6 @@ class WholeNightFeatureBuilder:
         return all_features
 
 
-# Training helpers
 
 def _move(batch, device):
     return {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
@@ -1496,7 +1459,6 @@ def _evaluate(model, loader, device):
     return float(np.mean(losses)) if losses else 0.0, auroc, probs_all, labels_all
 
 
-# Training pipeline helpers
 
 def _load_labelled_records(data_folder: str) -> List[Dict]:
     def _parse_binary_label(value) -> Optional[int]:
@@ -2158,7 +2120,6 @@ def _build_inner_tabular_splits(records: List[Dict], labels: np.ndarray, cfg: _M
             for train_idx, val_idx in skf.split(np.zeros(len(labels)), labels)
         ]
 
-    # Tiny-data fallback: use disjoint folds to avoid train==val leakage.
     kf = KFold(n_splits=2, shuffle=True, random_state=SEED)
     return [
         (train_idx.astype(np.int64), val_idx.astype(np.int64))
@@ -2672,9 +2633,6 @@ def _calibrate_threshold(
             if abs(float(thresh) - 0.5) < abs(best_thresh - 0.5):
                 best_thresh = float(thresh)
 
-    # If several thresholds are nearly tied on balanced accuracy, prefer the one
-    # whose predicted prevalence is closer to the target prevalence. This avoids
-    # unstable operating points such as 25% positives on a calibrated ~50/50 OOF set.
     score_tol = 0.01
     near_best = []
     for thresh in threshold_grid:
@@ -2700,7 +2658,6 @@ def _calibrate_threshold(
 
 
 
-# Required functions
 
 def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     _set_seed(SEED)
@@ -2714,7 +2671,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     if verbose:
         print(f'[MIL] device={device} | feature_dim={cfg.feature_dim} | cache={cache_dir}')
 
-    # 1 — Load records
     records = _load_labelled_records(data_folder)
     if not records:
         raise FileNotFoundError('No labelled records found.')
@@ -2722,7 +2678,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
         print(f'[MIL] {len(records)} labelled records | '
               f'sites: {sorted(set(r["site_id"] for r in records))}')
 
-    # 2 — Build epoch cache in parallel
     builder = PSGBagBuilder(data_folder, cache_dir, csv_path, cfg)
     whole_builder = WholeNightFeatureBuilder(data_folder, tabular_cache_dir, csv_path)
     if verbose:
@@ -2835,7 +2790,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
         merged['used_embedding_fusion'] = False
         fold_summaries.append(merged)
 
-    # 3 — LOSO alpha calibration and threshold selection from OOF predictions
     if verbose:
         print('[FUSION] Calibrating alpha from LOSO OOF predictions...')
     alpha, mil_cal_auroc, tab_cal_auroc = _calibrate_alpha(
@@ -2851,7 +2805,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     blended_oof_cal = _apply_probability_calibrator(prob_calibrator, blended_oof)
     binary_threshold = _calibrate_threshold(blended_oof_cal.tolist(), labels_all.tolist(), verbose=verbose)
 
-    # 4 — Stage 2: retrain both heads on ALL valid records
     if fold_epochs and fold_holdout_sizes and sum(fold_holdout_sizes) > 0:
         weighted_best_epoch = int(round(np.average(
             np.asarray(fold_epochs, dtype=np.float64),
@@ -2902,7 +2855,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
         phase_label='final TAB',
     )
 
-    # 5 — Save
     save_model(model_folder, {
         'mil_state':        {k: v.cpu() for k, v in mil_final.state_dict().items()},
         'mil_config':       asdict(cfg),
@@ -2933,8 +2885,6 @@ def load_model(model_folder, verbose):
 
 
 def run_model(model, record, data_folder, verbose):
-    # Inference objects are cached inside the model dict itself.
-    # This avoids id()-based lookup which breaks on deepcopy / GC.
     if '_inference_built' not in model:
         cfg     = _MILConfig(**model['mil_config'])
         device  = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -2943,7 +2893,6 @@ def run_model(model, record, data_folder, verbose):
                                      int(model.get('mil_num_sites', 0)))
         mil_net.load_state_dict(model['mil_state'])
         mil_net.to(device).eval()
-        # csv_path resolved relative to SCRIPT_DIR — portable across machines
         inference_data_folder = os.path.abspath(data_folder)
         csv_path  = os.path.join(SCRIPT_DIR, 'channel_table.csv')
         cache_dir = _runtime_cache_dir(inference_data_folder, 'epoch_cache')
@@ -2982,7 +2931,6 @@ def run_model(model, record, data_folder, verbose):
     prob_calibrator = model.get('prob_calibrator')
     threshold = float(model.get('binary_threshold', 0.5))
 
-    # MIL probability
     mil_prob = None
     mil_embedding = None
     try:
@@ -2999,7 +2947,6 @@ def run_model(model, record, data_folder, verbose):
         if verbose:
             print(f"[MIL] inference warning for {site_id}/{bids_folder} ses-{session_id}: {exc}")
 
-    # Tabular probability
     tab_prob = None
     try:
         single_record = {
@@ -3043,7 +2990,6 @@ def run_model(model, record, data_folder, verbose):
     return binary, probability
 
 
-# Optional helpers
 
 def save_model(model_folder, model):
     os.makedirs(model_folder, exist_ok=True)

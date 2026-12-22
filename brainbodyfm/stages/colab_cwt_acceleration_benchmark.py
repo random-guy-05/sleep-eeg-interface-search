@@ -1,4 +1,3 @@
-# @title Test numerical parity and speed of CWT execution backends
 from pathlib import Path
 import os, sys, json, subprocess, hashlib
 

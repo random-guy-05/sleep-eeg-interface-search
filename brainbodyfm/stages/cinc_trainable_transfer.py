@@ -123,7 +123,6 @@ def fit_linear_models(frame, reps, train, test, columns):
         details[name] = dict(
             l2=penalty, inner_equal_center_ordinary_auc=float(mean[index]), inner_auc_grid=mean.tolist()
         )
-    # Selection is exclusively on source-center inner results.
     selected = READOUTS[0]
     best = -np.inf
     for name in READOUTS:
@@ -180,8 +179,6 @@ def submitted_predict(frame, semantic, latent, names, train, test, labels):
             "final_gate_pass",
         ]
     }
-    # Standalone latent uses exact submitted defaults and final seed, not a
-    # selected initialization or a new architecture.
     native = original.ENTRY.fit_latent_ranker(
         latent[train],
         labels.astype(int),

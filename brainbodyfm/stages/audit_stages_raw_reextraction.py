@@ -37,7 +37,6 @@ def main():
     original = torch.load
 
     def memory_mapped_load(source, *args, **kwargs):
-        # Only checkpoint deserialization changes; weights and model setup do not.
         if not isinstance(source, (str, Path)):
             candidate = getattr(source, "name", None)
             if candidate and Path(candidate).is_file():
@@ -58,8 +57,6 @@ def main():
         root / "results/provisional_assumed_uv/nested_transport/analysis_subjects.csv"
     ).subject_id
     cohort = cohort[cohort.subject_id.isin(ids)]
-    # Shortest available record in each center, with ID tie-break: no scores or
-    # outcomes participate in choosing this small engineering audit sample.
     chosen = (
         cohort.sort_values(["center", "edf_bytes", "subject_id"]).groupby("center", sort=True).head(1)
     )
@@ -85,8 +82,6 @@ def main():
             units=overrides or None,
             verbose="ERROR",
         )
-        # Independently decode EDF digital samples and the physical calibration
-        # for one data record; compare with MNE before filtering/resampling.
         block = np.memmap(
             row.edf_path,
             dtype="<i2",
@@ -116,8 +111,6 @@ def main():
         print(json.dumps({"stage": "infer", "center": row.center}), flush=True)
         with torch.no_grad():
             fresh = infer_feature_taps(model, specs, float(row.age), int(row.sex), cfg)["latent"]
-            # Ordinary submitted forward is compared on one record; same weights,
-            # same tensor, two code paths. This catches a missing regression layer.
             ordinary = (
                 infer_latent_only(model, specs, float(row.age), int(row.sex), cfg)
                 if not report["records"]

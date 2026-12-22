@@ -60,8 +60,6 @@ def assemble_cached_representations(
     the source-only safeguards.
     """
     validate_subject_manifest(manifest)
-    # Tabular caches expose names directly; NumPy caches must carry an
-    # explicit subject-ID sidecar and receive deterministic lhl_/pred_ names.
     semantic_frame = None if str(semantic_path).lower().endswith(".npy") else _metadata_frame(semantic_path, subject_column=subject_column)
     latent_frame = (
         None
@@ -103,9 +101,6 @@ def assemble_cached_representations(
         raise ValueError(f"Expected 1024 latent columns, found {len(latent_columns)}")
 
     taxonomy = load_taxonomy(taxonomy_path) if taxonomy_path else None
-    # When a semantic matrix is supplied as a bare 841-column .npy file, the
-    # frozen taxonomy is the authoritative column order.  Map generated
-    # pred_1…pred_841 names onto those frozen names before selecting families.
     if (
         taxonomy is not None
         and str(semantic_path).lower().endswith(".npy")

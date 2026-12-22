@@ -109,7 +109,6 @@ def main():
             ]
         )
         queue = queue[queue.subject_id.isin(valid)].copy()
-        # Stable round-robin ordering prevents an interrupted prefix from containing one center only.
         queue["order_hash"] = queue.subject_id.map(
             lambda s: hashlib.sha256(f"STAGES-transport-v1:{s}".encode()).hexdigest()
         )
@@ -138,7 +137,6 @@ def main():
         )
         state("extraction_running", potential_recordings=len(queue))
         run("extract.py", "--unit-policy", "assumed_uv", "--queue", queue_path)
-        # Retry remote read failures only. Technical QC exclusions remain exclusions.
         for attempt in [2, 3]:
             retry = []
             for row in queue.itertuples(index=False):

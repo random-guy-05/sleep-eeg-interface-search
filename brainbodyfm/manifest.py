@@ -241,8 +241,6 @@ def audit_locked_replication(
             candidate_mask &= ~_boolean_flags(frame["in_original_338"])
         candidates = frame.loc[candidate_mask, "subject_id"]
     else:
-        # Without an explicit audited allowlist, ambiguity defaults to not
-        # locked even when the other historical flags are true.
         candidates = frame.iloc[0:0]["subject_id"]
     evidence = {
         **conditions,

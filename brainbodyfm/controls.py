@@ -226,9 +226,6 @@ def sparse_regularization_path(
                 age_window=config.age_window,
                 tie_tolerance=config.tie_tolerance,
             )
-            # Fit once on all sources to report the natural selected
-            # coordinate count.  The descriptive path is source-only and does
-            # not even transform the held-out target features.
             probe = fit_probe(
                 matrix[source_idx], labels[source_idx], C=float(C),
                 spec=model_spec, feature_names=names,

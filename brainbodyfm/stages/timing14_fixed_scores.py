@@ -91,7 +91,6 @@ def prepare(root, freeze):
     attr = pd.read_csv(root / "data/attrition_by_subject.csv").set_index("subject_id")
     assert attr.loc[new.subject_id, "exclusion_reasons"].eq("PCET_PSG_date_window_not_met").all()
     assert new.cnb_psg_days.abs().between(2, 14).all()
-    # Recover only the exact previously selected session, preserving source row ties.
     selected = {}
     with zipfile.ZipFile(source / "stages_cnb.zip") as z:
         for member in sorted(z.namelist()):
@@ -483,7 +482,6 @@ def analyze(root, freeze):
         summary["analyses"][task] = dict(point=point, intervals=intervals)
         atomic(destination / "summary.json", summary)
         print(json.dumps(dict(stage="timing14_outcome_complete", task=task)), flush=True)
-    # Descriptive AHI check uses the same new participants without outcome search.
     y = pd.to_numeric(cohort.ahi, errors="coerce").to_numpy()
     s = np.array(ahi)
     take = np.isfinite(y) & np.isfinite(s)

@@ -5,7 +5,6 @@ from agentic_search.ieee_access_revision.scripts.joint_uncertainty import bootst
 
 
 def test_identical_paired_runs_have_exactly_zero_difference():
-    # Unequal run-level performance must remain paired under run resampling.
     tensor = np.array([[[0., .5], [1., 1.]], [[1., 1.], [0., .5]]])
     joint, participant, _ = bootstrap_site({"a": tensor, "b": tensor}, np.ones((2, 2)),
         np.random.default_rng(5), draws=1000, groups={"a": "paired", "b": "paired"})

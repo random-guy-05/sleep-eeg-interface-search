@@ -53,14 +53,12 @@ def main():
                          **ci(np.mean(boot[key][:2], axis=0))))
     pd.DataFrame(rows).to_csv(OUT / "all_selector_exclusion.csv", index=False)
     pd.DataFrame(rejections).to_csv(OUT / "all_selector_exclusion_resampling.csv", index=False)
-    # All historical point estimates must remain unchanged by the new resampling.
     old = pd.read_csv(REV / "results/overlap_exclusion_sensitivity.csv")
     for method in METHODS[:4]:
         for site in SITES:
             a = old[old.method.eq(method.removesuffix("_B10")) & old.site.eq(site)].iloc[0].auc
             b = next(row["auc"] for row in rows if row["method"] == method and row["site"] == site)
             assert abs(a - b) < 1e-12
-    # Quartet overlap is descriptive; it cannot establish why a model chose a feature.
     historical = pd.read_csv(REV.parent / "analysis/output/final_selection_metrics.csv")
     historical = historical[historical.method.eq("full_agent") & historical.selector.eq("robust") & historical.budget.eq(10)]
     hsets = [set(key.split("|")) for key in historical.quartet_key]

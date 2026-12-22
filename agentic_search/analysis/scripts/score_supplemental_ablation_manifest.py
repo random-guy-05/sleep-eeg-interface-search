@@ -37,8 +37,6 @@ def score(workers: int, manifest_name: str = "ablation_manifest.json",
     if len(allowed) != manifest["candidate_count"]:
         raise ValueError("Manifest contains duplicate held-site/quartet keys")
 
-    # Keep the original frozen-manifest guard intact for normal calls. This
-    # supplemental path validates against its own separately hashed manifest.
     def check(site, key, selected_C, historical_regression):
         if historical_regression:
             raise ValueError("Historical-regression mode is not permitted for supplemental candidates")

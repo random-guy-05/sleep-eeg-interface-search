@@ -81,7 +81,6 @@ def main():
         cfg.update(json.loads(amendment.read_text())['overrides'])
         protocol_paths.append(amendment)
     protocol_sha = hashlib.sha256(b'\n'.join(p.read_bytes() for p in protocol_paths)).hexdigest()
-    # Input hashes are checked before every build.
     for item in json.loads((src / 'SHA256SUMS.json').read_text()):
         p = src / item['file']
         if p.stat().st_size != item['bytes'] or sha(p) != item['sha256']:
@@ -178,7 +177,6 @@ def main():
             reasons.append('known_duplicate_EDF_subject')
         if not a:
             reasons.append('no_contributor_approved_ASQ')
-        # Different Drive copies with identical names must not be selected silently.
         if len(edfs.get(sid, [])) != 1:
             reasons.append('EDF_not_listed_or_ambiguous')
         rows = uploads.get(sid, [])
@@ -258,7 +256,6 @@ def main():
     pd.DataFrame(attrition).to_csv(out / 'attrition_by_subject.csv', index=False)
     extraction_cols = ['subject_id','site_prefix','center','age','sex','edf_drive_id','edf_name','edf_path','edf_bytes','protocol_sha256']
     frame[extraction_cols].to_csv(out / 'extraction_queue.csv', index=False)
-    # Outcome-blind sampling of one subject per center for the initial signal/model pilot.
     pilot = frame[extraction_cols].copy()
     pilot['pilot_order'] = pilot.subject_id.map(lambda s: hashlib.sha256(f"{cfg['pilot_seed']}:{s}".encode()).hexdigest())
     pilot = pilot.sort_values(['center','pilot_order']).groupby('center', sort=True).head(1)

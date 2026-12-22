@@ -218,7 +218,6 @@ def source_one(site):
     start = time.monotonic()
     with threadpool_limits(limits=1):
         ev = SubsetEvaluator(site)
-        # Resume completed, source-only subset evaluations after an interrupted run.
         for cached_path in [
             OUT / f"univariate_ranking_{site}.csv",
             *sorted(OUT.glob(f"greedy_{site}_step*.csv")),
@@ -226,7 +225,6 @@ def source_one(site):
             if cached_path.exists():
                 for row in pd.read_csv(cached_path).to_dict("records"):
                     ev.cache[tuple(row["quartet_key"].split("|"))] = row
-        # Check the accelerated evaluator against the original on three archived quartets.
         checks = []
         for seed in [1000, 1001, 1002]:
             old = json.loads(
@@ -324,7 +322,6 @@ def source_one(site):
                 )
             )
         assert sum(c["method"] == "llm_zero_evaluation" for c in choices) == 10
-        # Historical-bank overlap is audited after selecting; it never changes a choice.
         forbidden = set(pd.read_csv(PACKAGE / "data/historical_quartets.csv").quartet_key)
         for choice in choices:
             choice["historical_bank_match"] = choice["quartet_key"] in forbidden

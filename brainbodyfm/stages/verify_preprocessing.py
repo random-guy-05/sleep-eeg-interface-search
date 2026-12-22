@@ -26,8 +26,6 @@ def main():
     actual=compute_specs(x,cfg,scale_batch=16)
     short=float(np.max(np.abs(expected-actual)))
     np.testing.assert_allclose(actual,expected,rtol=2e-5,atol=2e-6)
-    # Force multiple fixed-length chunks while retaining the historical padding,
-    # CWT dtype conversion, frequency grid, and output interpolation.
     expected_long=compute_wavelet_specs_oom_safe(frame,200,cfg,chunk_len=10000).astype(np.float32)
     actual_long=compute_specs(x,cfg,chunk_len=10000,scale_batch=16)
     long=float(np.max(np.abs(expected_long-actual_long)))

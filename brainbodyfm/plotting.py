@@ -43,9 +43,6 @@ def _plt():
     except Exception as exc:  # pragma: no cover
         raise RuntimeError("matplotlib is required to create BrainBodyFM figures") from exc
     if not _FONTS_READY:
-        # Homebrew/runtime upgrades can leave a system font cache without the
-        # current bundled fonts. Register only in this process; do not change
-        # the user's shared Matplotlib cache or system font installation.
         for font in sorted((Path(matplotlib.get_data_path()) / "fonts" / "ttf").glob("*.ttf")):
             font_manager.fontManager.addfont(str(font))
         matplotlib.rcParams.update({"font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans"})
@@ -89,8 +86,6 @@ def plot_interface_benchmark(
         if not required_path.issubset(sparse_path.columns):
             raise ValueError(f"sparse_path needs columns {sorted(required_path)}")
         for site, group in sparse_path.groupby("outer_site", sort=True):
-            # Support size need not grow monotonically with C. Keep the
-            # actual regularization sequence instead of relinking by size.
             ordered = group.sort_values("C")
             axes[1].plot(
                 ordered["k_C"], ordered["V_C"], linewidth=1.0, marker="o", markersize=3, alpha=0.65,

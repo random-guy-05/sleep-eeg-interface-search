@@ -158,8 +158,6 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 if n == 0:
                     raise ValueError(f"Missing fixed baseline: {model}/{site}/B{budget}")
 
-    # Use cached primary participant predictions when an exact site/key/C match
-    # exists; recompute and validate any Luna quartet absent from that cache.
     cached: dict[tuple[str, str, float, str], float] = {}
     cache_path = OUT / "participant_predictions.parquet"
     if cache_path.exists():
@@ -269,8 +267,6 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             name = names[(budget, baseline)]
             local_diffs[name] = diff
             point = float(diff.sum() / eligible[site].sum())
-            # The paired AUROC is normalized by the number of eligible
-            # positive-negative pairs, including zero-win ineligible cells.
             site_differences[(site, budget, baseline)] = point
             site_points_rows.append(
                 {
@@ -318,9 +314,6 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     for row, p_adj in zip(summary_rows, adjusted):
         row["holm_adjusted_p_six_luna_tests"] = p_adj
 
-    # Absolute participant-bootstrap percentile intervals for Luna's Figure 1
-    # row. These use the same fixed-choice, within-site outcome-stratified
-    # resampling design as the paired contrasts.
     luna_ci_rows = []
     absolute_draws: dict[tuple[str, int], np.ndarray] = {}
     for site in SITES:

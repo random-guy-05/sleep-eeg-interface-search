@@ -51,7 +51,6 @@ def verify(directory):
             if digest(stream) != expected:
                 raise ValueError(f"Download checksum mismatch for {name}")
         print(f"Verified {name}")
-    # The pinned outer digest authenticates the embedded file list as well.
     count = verify_archive(directory / ARCHIVE)
     print(f"Verified the archive manifest and {count:,} files")
 

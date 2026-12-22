@@ -20,7 +20,6 @@ FILES = [
     "unexpected_cognition_discovery.py",
     "test_unexpected_cognition_discovery.py",
 ]
-# Endpoint construction is outcome-only and frozen before association tests.
 ROSTER = [
     ("executive_concept", "PCET_A", "negative", "PCET_A.PCET_WIS_CLEVEL_RES", True),
     ("executive_perseveration", "PCET_A", "log1p", "PCET_A.PCET_WIS_PER_ER", True),
@@ -168,7 +167,6 @@ def inputs(root):
     durations = pd.read_csv(root / "data/signal_header_audit.csv")[["subject_id", "duration_hours"]]
     f = f.merge(durations, on="subject_id", how="left", validate="one_to_one", sort=False)
     assert len(f) == 590
-    # load_inputs order is preserved by the left merges; verify independently.
     z = np.load(root / "results/stable4_extension/private_input_cache.npz")
     assert f.subject_id.tolist() == z["ids"].tolist()
     discovery = f.center.ne("MedSleep").to_numpy()
@@ -323,7 +321,6 @@ def discover(args):
 
 
 def confirm(args):
-    # This command only runs after the discovery list itself is Git committed.
     freeze()
     root = args.data_root.resolve()
     out = root / "results/unexpected_cognition_discovery"

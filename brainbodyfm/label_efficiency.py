@@ -50,8 +50,6 @@ def stratified_source_sample_indices(
         chosen_arr = np.asarray(sorted(set(chosen)), dtype=int)
         if len(np.unique(manifest.iloc[chosen_arr][outcome_column])) >= 2:
             return chosen_arr
-        # One-class samples are not discarded as valid draws; advance the
-        # deterministic generator and redraw as specified by the protocol.
         rng = np.random.default_rng(int(seed) + attempt + 1)
     raise ValueError("Unable to draw a two-class source label sample after retries.")
 
@@ -128,8 +126,6 @@ def run_label_efficiency(
                         age_window=config.age_window, tie_tolerance=config.tie_tolerance,
                     )
                     chosen_C = tuning.chosen_C
-                # All draws use exactly the same source-only unsupervised fit.
-                # Each process receives its own serialized copy, never a target fit.
                 preprocessor = SourcePreprocessor(n_components=spec.n_components, random_state=spec.random_state)
                 preprocessor.fit(matrix[source_idx], subject_ids=subjects[source_idx], target_subject_ids=subjects[target_idx])
                 for fraction in config.label_fractions:

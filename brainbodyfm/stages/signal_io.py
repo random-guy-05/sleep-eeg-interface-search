@@ -74,7 +74,6 @@ def read_signal(path, *, allow_contralateral=False, maximum_hours=11, assume_mis
     unit_overrides={c['label']:'uV' for c in wanted if c['unit']=='' and assume_missing_uv}
     if any(c['unit'].lower() not in ['uv','µv','μv','mv','v'] and c['label'] not in unit_overrides for c in wanted):
         raise ValueError('Unknown voltage units in selected channels')
-    # Read only the selected electrodes, avoiding preload of every PSG channel.
     raw = mne.io.read_raw_edf(path,include=plan['channels'],preload=False,units=unit_overrides or None,verbose='ERROR')
     if raw.n_times/float(raw.info['sfreq']) > maximum_hours*3600:
         raw.crop(tmin=0,tmax=maximum_hours*3600-1/float(raw.info['sfreq']))

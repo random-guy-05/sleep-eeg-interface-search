@@ -132,8 +132,6 @@ def plot_representation_search(summary, panel, correlations, output):
         ax.scatter([winner.source_auc], [winner.target_auc], s=100, marker="*", color="#D55E00", label="Source-selected best")
         stats = correlations.loc[correlations.outer_site.eq(site)].iloc[0]
         ax.text(.04, .94, f"Spearman ρ = {stats.spearman:.2f}\nPearson r = {stats.pearson:.2f}", transform=ax.transAxes, va="top", fontsize=9)
-        # Include the complete valid AUROC range: low-scoring candidates are
-        # evidence too, and must not disappear below a manually chosen limit.
         ax.set(xlabel="Source-transfer validation AUROC", ylabel="Held-site AUROC", title=f"C{index+1}  Held out: {site}", xlim=(-.02, 1.02), ylim=(-.02, 1.02))
         ax.grid(alpha=.15)
         if index == 2:

@@ -120,7 +120,6 @@ def fit_outer(frame, representation, outer, cfg, *, clinical=True, pca=False):
     all_predictions[target] = predictions
     for val, pred in validation:
         all_predictions[val] = pred[:, chosen]
-    # Only after source selection and refitting do target labels enter scoring.
     target_mae = float(np.mean(np.abs(predictions - y[target])))
     return {
         "outer": outer,
@@ -409,7 +408,6 @@ def main():
     macro.to_csv(out / "search_budget_macro.csv", index=False)
     centers = frame.center.to_numpy()
     y = frame[args.outcome].to_numpy(float)
-    # Shared participant bootstrap draws preserve dependence across overlapping outer folds.
     changes = {}
     for outer, panel in panels.items():
         e0 = np.abs(panel["predictions"][chosen_by_budget[outer][1]] - y[None, :]).mean(axis=0)

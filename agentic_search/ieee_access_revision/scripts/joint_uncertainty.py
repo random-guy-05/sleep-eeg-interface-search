@@ -44,8 +44,6 @@ def bootstrap_site(surfaces, eligible, rng, draws=DRAWS, groups=None, shared_wei
         group_sizes[group] = size
     joint = {key: np.empty(draws) for key in surfaces}
     participant = {key: np.empty(draws) for key in surfaces}
-    # Only eligible pairs contribute. Duplicate score-order surfaces share the
-    # same participant calculation while retaining separate run multiplicities.
     pp, neg = np.where(eligible > 0)
     flat = np.concatenate([value[:, pp, neg] for value in surfaces.values()])
     unique, inverse = np.unique(flat, axis=0, return_inverse=True)
@@ -171,14 +169,11 @@ def build_surfaces(site, include_new):
 def main():
     include_new = (OUT / "predictions_private.parquet").exists()
     rng = np.random.default_rng(SEED)
-    # A one-shot quartet is evaluated at all hospitals, preserving that dependence.
     shared = {
         "llm_zero_evaluation": rng.multinomial(10, np.full(10, 0.1), size=DRAWS) / 10,
         "random_ordering": rng.multinomial(100, np.full(100, 0.01), size=DRAWS) / 100,
     }
     groups = {"full_agent_B10": "opening", "feedback": "opening", "no_feedback": "opening"}
-    # The original random bank uses the same permutation at all hospitals and
-    # nested budgets; preserve this across-hospital and across-budget dependence.
     groups.update({f"random_source_robust_B{b}": "random_ordering" for b in [10, 25, 50, 500]})
     all_joint = {}
     all_participant = {}

@@ -24,7 +24,6 @@ def compact_chunk(x, cfg, *, scale_batch=16, raw_float32=False):
     retained=np.empty((n_seconds,len(scales)),dtype=np.float64)
     for start in range(0,len(scales),scale_batch):
         stop=min(start+scale_batch,len(scales))
-        # Avoid an unsupported one-scale final group in process_scales.
         if stop-start==1:
             group=scales[start-1:stop]
             wx,_=cwt(x,wavelet,scales=group,fs=100,nv=cfg.nv,l1_norm=True,

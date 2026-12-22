@@ -23,8 +23,6 @@ def _validate_inputs(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     outcome_column = config.primary_outcome
     if outcome_column not in manifest.columns:
-        # Accept the legacy root-pipeline name while emitting the canonical
-        # ``outcome`` column in all BrainBodyFM outputs.
         if outcome_column == "outcome" and "target" in manifest.columns:
             outcome_column = "target"
         elif outcome_column == "target" and "outcome" in manifest.columns:
@@ -176,7 +174,6 @@ def _write_table(frame: pd.DataFrame, path: Path) -> None:
     try:
         frame.to_parquet(path, index=False)
     except (ImportError, ValueError, OSError):
-        # Keep the requested basename available even in a minimal environment.
         frame.to_csv(path.with_suffix(".csv"), index=False)
 
 

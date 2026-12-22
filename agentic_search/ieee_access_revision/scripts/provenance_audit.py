@@ -144,7 +144,6 @@ def main():
                 status="not_estimable_one_or_more_sites_without_pairs",
             )
         )
-    # This separate descriptive summary is always restricted to I0002 and I0006.
     for name in selected.method.unique():
         observed = [r["auc"] for r in results if r["site"] in ["I0002", "I0006"] and r["method"] == name]
         results.append(

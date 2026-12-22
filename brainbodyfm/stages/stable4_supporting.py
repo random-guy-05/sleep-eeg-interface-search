@@ -99,8 +99,6 @@ def main():
             )
         )
     (OUT / "bhs_standardized_beta.json").write_text(json.dumps(rows, indent=2) + "\n")
-    # A physiological positive control: the model AHI output is compared with observed
-    # AHI and tested for added prediction beyond demographics. It is never included in the cognitive outcome.
     use = frame.ahi.notna().to_numpy()
     f = frame[use].reset_index(drop=True)
     pred = sem[use, nmap["pred_regression_f_ahi"]][:, None]
@@ -121,7 +119,6 @@ def main():
                 )
             )
     pd.DataFrame(control).to_csv(OUT / "ahi_positive_control.csv", index=False)
-    # Correlation is descriptive; predictive errors are held-center estimates.
     corr = pearsonr(f.ahi.to_numpy(float), pred[:, 0])
     rng = np.random.default_rng(2026102710)
     c = f.center.to_numpy()

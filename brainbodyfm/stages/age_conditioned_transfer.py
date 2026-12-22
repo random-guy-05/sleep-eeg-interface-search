@@ -119,7 +119,6 @@ def load_normalization(path):
 
 
 def fixed_score(heads, normalizer):
-    # Exported means are for direction-oriented heads, exactly as in entry code.
     return (
         (heads * np.sign(SIGNED) - np.asarray(normalizer["feat_mean"])[:4])
         / np.asarray(normalizer["feat_scale"])[:4]

@@ -49,7 +49,6 @@ def main() -> pd.DataFrame:
         win, _, _ = _wins(targets[str(site)], ordered.score.to_numpy(float))
         candidate_wins[(str(site), str(key), float(c))] = win
 
-    # Mean pair-win surfaces = the method mean over its fixed selected runs.
     surfaces: dict[tuple[str, int, str], np.ndarray] = {}
     point_site: dict[tuple[str, int, str], float] = {}
     for method, (selector, _label) in METHODS.items():
@@ -77,7 +76,6 @@ def main() -> pd.DataFrame:
     contrasts.append((10, "random_source_robust_B500"))
     names = [f"full_agent_B{b}_minus_{c}" for b, c in contrasts]
 
-    # Replay the macro run's RNG stream site by site.
     rng = np.random.default_rng(SEED)
     site_draws: dict[str, dict[str, np.ndarray]] = {}
     for site in SITES:

@@ -19,8 +19,6 @@ def main() -> tuple[Path, Path]:
         p2_5_target_auc=("target_auc", lambda x: x.quantile(.025)),
         p97_5_target_auc=("target_auc", lambda x: x.quantile(.975)),
     ).reset_index()
-    # Add newly scored post-freeze B=10/B=50 ablation runs from their
-    # separately frozen manifest. B=25 remains in the primary release.
     supplemental_dir = PACKAGE / "runs/supplemental/held_site"
     target_path = supplemental_dir / "ablation_target_results.parquet"
     manifest_path = supplemental_dir / "ablation_manifest.json"
@@ -59,9 +57,6 @@ def main() -> tuple[Path, Path]:
                 p2_5_target_auc=("target_auc", lambda x: x.quantile(.025)),
                 p97_5_target_auc=("target_auc", lambda x: x.quantile(.975))).reset_index()
             summary = pd.concat([summary, extra_summary], ignore_index=True)
-    # Add the separately scored Luna controller extension. Its model-final
-    # choices are the primary endpoint; its source-robust selector and zero-shot
-    # picks remain separate labeled conditions.
     luna_final_path = OUT / "luna_final_choice_scored.csv"
     luna_robust_path = OUT / "luna_generalizability_robust_choices.csv"
     luna_zero_path = OUT / "luna_zero_shot_scored.csv"

@@ -58,7 +58,7 @@ def main():
         "regression_baseline.json",
     ]:
         copy(PACKAGE / "runs" / name)
-    for name in ["README.md", "RESULTS.md", "GENERALIZABILITY_PREREGISTRATION.md"]:
+    for name in ["RESULTS.md", "GENERALIZABILITY_PREREGISTRATION.md"]:
         copy(PACKAGE / name)
     for p in (PACKAGE / "runs/source_only").rglob("*"):
         if p.is_file() and p.suffix in [".json", ".jsonl"] and p.stat().st_size:
@@ -117,13 +117,9 @@ def main():
         for p in (REV / "results" / d).rglob("*"):
             if p.is_file() and p.suffix in [".json", ".txt"]:
                 copy(p)
-    copy(REV / "README.md", Path("REVISION_README.md"))
-    copy(REV / "REVISION_REPORT.md", Path("REVISION_REPORT.md"))
     copy(REV / "reproducibility/requirements.lock.txt", Path("requirements.lock.txt"))
-    copy(REV / "reproducibility/README_PUBLIC.md", Path("README.md"))
     copy(REV / "reproducibility/THIRD_PARTY_NOTICES.md", Path("THIRD_PARTY_NOTICES.md"))
     copy(REV / "provenance/UPSTREAM_SOURCE.json", Path("UPSTREAM_PROVENANCE_SOURCE.json"))
-    # Exact historical inputs are licensed/restricted. Only hashes leave the authorized workspace.
     private = [
         PACKAGE / "data/participants.parquet",
         PACKAGE / "sealed/target_labels.parquet",
@@ -140,7 +136,6 @@ def main():
     (DEST / ".gitignore").write_text(
         "__pycache__/\n*.pyc\n.venv/\n*.sqlite*\n*_private.parquet\nagentic_search/data/source_folds/\nagentic_search/data/participants.parquet\nagentic_search/sealed/\nbrainbodyfm/cache/\n"
     )
-    # Scan every released text file against actual private subject/record identifiers.
     m = pd.read_csv(ROOT / "brainbodyfm/cache/common_interface_manifest.csv", dtype=str)
     ids = set(m.subject_id) | set(m.record_id) | set("sub-" + m.site + m.subject_id)
     escaped = "|".join(sorted((re.escape(v) for v in ids), key=len, reverse=True))

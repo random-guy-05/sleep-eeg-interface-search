@@ -120,7 +120,6 @@ def _site_bootstrap_diffs(differences: dict[str, np.ndarray], eligible: np.ndarr
                           target: pd.DataFrame, rng: np.random.Generator) -> dict[str, np.ndarray]:
     y = target.outcome.to_numpy(int)
     pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
-    # Both ``eligible`` and every comparison surface are already in positive × negative order.
     e = eligible
     denominator = int(e.sum())
     if denominator == 0:
@@ -144,7 +143,7 @@ def _site_bootstrap_diffs(differences: dict[str, np.ndarray], eligible: np.ndarr
             output[name][cursor:cursor + take] = wins_draw[good] / denom_draw[good]
         cursor += take
     for array in output.values():
-        array[:] = (array - 0.0)  # retain draws unchanged; denominator is per draw above
+        array[:] = (array - 0.0)
     return {**output, "_invalid_resamples": np.asarray([invalid], int)}
 
 
@@ -198,7 +197,6 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             pred_rows.append({"held_site": key[0], "subject_id": subj, "quartet_key": key[1],
                               "selected_C": key[2], "score": float(score)})
 
-    # Mean pair-win surfaces correspond to the method mean over its fixed selected runs.
     surfaces: dict[tuple[str, int, str], np.ndarray] = {}
     point_site: dict[tuple[str, int, str], float] = {}
     for (method, (selector, _label)) in METHODS.items():
@@ -249,8 +247,6 @@ def main() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             site_points.append(point_site[("full_agent", budget, site)] - point_site[(cm, cb, site)])
         macro_point = float(np.mean(site_points))
         draws = np.mean(np.stack([site_draws[s][name] for s in SITES]), axis=0)
-        # Null-centered paired-bootstrap test: shift the bootstrap distribution
-        # by the observed effect, then compare a zero-null draw to |theta_hat|.
         p = min(1.0, (1.0 + float(np.sum(np.abs(draws - macro_point) >= abs(macro_point)))) /
                 (DRAWS + 1.0))
         ci = np.quantile(draws, [0.025, 0.975])

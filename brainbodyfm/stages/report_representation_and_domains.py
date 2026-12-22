@@ -100,7 +100,6 @@ def main():
     pd.DataFrame(rows).to_csv(out / "all_model_metrics.csv", index=False)
     pd.DataFrame(counts).to_csv(out / "outcome_counts.csv", index=False)
     pd.DataFrame(gates).to_csv(out / "submitted_branch_gates.csv", index=False)
-    # Additional contrasts are explicitly post hoc, using paired saved draws.
     for task in ["composite", "attention_slowness"]:
         with np.load(
             root / "results/cinc_trainable_transfer" / (task + "_private_conditional_bootstrap.npz")

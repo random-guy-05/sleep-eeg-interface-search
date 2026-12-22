@@ -40,12 +40,9 @@ def main(manifest_name: str = "generalizability_manifest.json") -> None:
                 continue
             phase = str(state.get("supplemental_phase", ""))
             if phase not in {"main", "pilot"}:
-                # zero-shot JSON records have no phase field
                 if "/zero_shot/" in path.as_posix():
                     phase = "zero-shot"
                 elif int(state.get("seed", -1)) in range(1000, 1010) and int(state.get("budget", 0)) in (10, 25, 50):
-                    # Failed main runs may have a fully source-scored history but
-                    # no final-choice response, so the runner never stamps phase.
                     phase = "main"
                 else:
                     continue

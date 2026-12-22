@@ -450,7 +450,6 @@ def main():
         + tex(prompt).replace(",", r",\allowbreak{} ").replace("\n\n", "\n\n")
         + "\n\\end{quote}\n"
     )
-    # Keep supplementary tables beside their discussion in the standalone article.
     for name in ["feedback", "overlap", "exclusion", "contrast", "sensitivity"]:
         source = (PAPER / (name + "_table.tex")).read_text()
         source = (

@@ -1,4 +1,3 @@
-# @title Benchmark identical HSP records and verify full-precision GPU extraction
 from pathlib import Path
 import os, sys, time, json, hashlib, gc, statistics, importlib.metadata
 

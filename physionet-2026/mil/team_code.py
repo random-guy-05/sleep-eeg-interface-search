@@ -4,7 +4,6 @@ new-team-code.py — PhysioNet 2026 · Cognitive Impairment from PSG
 Architecture: Gated-Attention MIL (34-feature bags) + Random Forest tabular head.
 """
 
-# Imports
 
 import hashlib, json, os, random, sys, tempfile, warnings
 from collections import Counter
@@ -51,7 +50,6 @@ from helper_code import (
     standardize_channel_names_rename_only,
 )
 
-# Paths & seed
 
 SCRIPT_DIR       = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CSV_PATH = os.path.join(SCRIPT_DIR, 'channel_table.csv')
@@ -66,17 +64,12 @@ def _set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-# Configuration
 
 @dataclass
 class _MILConfig:
-    # Bag construction
-    # 960 = ~8-hour night at 30-s epochs; keeps full recording for most patients.
-    # Stratified sampling by sleep stage activates only if the recording is longer.
     max_epochs_per_patient: int   = 960
     min_valid_epochs:       int   = 5
 
-    # Training
     num_train_epochs: int   = 80
     batch_size:       int   = 16
     lr:               float = 3e-4
@@ -86,14 +79,12 @@ class _MILConfig:
     epoch_dropout:    float = 0.15
     n_cache_workers:  int   = 4
 
-    # Model  — 34 features: A(8)+B(6)+C(8)+D(6)+E(6)
     feature_dim: int = 34
     hidden_dim:  int = 128
     embed_dim:   int = 64
     attn_dim:    int = 32
 
 
-# Channel priority lists & bipolar rules
 
 _EEG_PRIORITY  = ['c3-m2', 'c4-m1', 'f3-m2', 'f4-m1', 'c3', 'c4', 'f3', 'f4']
 _ECG_PRIORITY  = ['ecg', 'ekg', 'ecg-la', 'ecg l', 'ecg i', 'ecg ii']
@@ -107,7 +98,6 @@ _BIPOLAR_RULES = [
 ]
 
 
-# Per-epoch feature extraction — 34 features (8+6+8+6+6)
 
 def _welch_psd(sig: np.ndarray, fs: float):
     nperseg = min(max(int(fs * 4), 16), len(sig))
@@ -119,11 +109,10 @@ def _band_power(psd, freqs, lo, hi):
     return float(np.trapz(psd[m], freqs[m])) if np.any(m) else 0.0
 
 
-# Group A: EEG Delta Integrity (8 features)
 def compute_eeg_delta_features(
     sig:          Optional[np.ndarray],
     fs:           float,
-    delta_env_ep: Optional[np.ndarray] = None,   # patient-level pre-filtered envelope slice
+    delta_env_ep: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     if sig is None or len(sig) < max(int(fs * 2), 32):
         return np.zeros(8, dtype=np.float32)
@@ -176,7 +165,6 @@ def compute_eeg_delta_features(
         return np.zeros(8, dtype=np.float32)
 
 
-# Group B: EEG Spindle & Thalamocortical (6 features)
 def compute_eeg_spindle_features(
     sig:             Optional[np.ndarray],
     fs:              float,
@@ -240,7 +228,6 @@ def compute_eeg_spindle_features(
         return np.zeros(6, dtype=np.float32)
 
 
-# Group C: Autonomic & Arousal (8 features)
 def compute_autonomic_features(
     ecg_ep:           Optional[np.ndarray],
     fs_ecg:           float,
@@ -284,7 +271,6 @@ def compute_autonomic_features(
     return feats, updated_hr
 
 
-# Group D: Respiratory-Brain Coupling (6 features)
 def compute_respiratory_features(
     spo2_ep:    Optional[np.ndarray],
     fs_spo2:    float,
@@ -308,8 +294,6 @@ def compute_respiratory_features(
                      resp_rem, resp_n3], dtype=np.float32)
 
 
-# Group E: Context & Position (6 features)
-# prob_n2 and prob_rem are NOT exposed by CAISR — removed to avoid constant-zero slots.
 def compute_context_features(
     stage:            int,
     prob_n3:          float,
@@ -324,7 +308,6 @@ def compute_context_features(
                      float(min(cycle_number, 6)), limb_present], dtype=np.float32)
 
 
-# Bag-builder helpers
 
 def _safe_slice(
     arr: Optional[np.ndarray], epoch_idx: int, epoch_sec: float, fs: float
@@ -369,7 +352,6 @@ def _stratified_sample_epochs(
     rng = np.random.default_rng(seed)
     unique, counts = np.unique(stages, return_counts=True)
     alloc = np.round(counts / counts.sum() * max_n).astype(int)
-    # Fix rounding so total == max_n
     diff = max_n - alloc.sum()
     if diff != 0:
         alloc[np.argmax(counts)] += diff
@@ -382,9 +364,6 @@ def _stratified_sample_epochs(
     return features[np.sort(keep)]
 
 
-# PSGBagBuilder
-# Patient-level pre-filtering: Butterworth + Hilbert run ONCE per patient,
-# cutting ~3800 filter calls (4 filters × 960 epochs) down to 4 total.
 
 class PSGBagBuilder:
     """Converts one patient record → (N_epochs, 34) feature array, with disk cache."""
@@ -402,7 +381,6 @@ class PSGBagBuilder:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.rename_rules = load_rename_rules(channel_csv)
 
-    # cache
 
     def _cache_path(self, bids_folder: str, session_id: int) -> Path:
         key    = json.dumps({'b': bids_folder, 's': session_id,
@@ -411,7 +389,6 @@ class PSGBagBuilder:
         digest = hashlib.md5(key).hexdigest()[:10]
         return self.cache_dir / f"{bids_folder}_ses{session_id}_{digest}.npz"
 
-    # signal loading
 
     def _load_mapped_signals(
         self, bids_folder: str, site_id: str, session_id: int
@@ -455,7 +432,6 @@ class PSGBagBuilder:
                 return ch
         return None
 
-    # patient-level pre-filter (THE KEY OPTIMISATION)
 
     @staticmethod
     def _prefilter(eeg, ecg, fs_eeg, fs_ecg):
@@ -487,7 +463,6 @@ class PSGBagBuilder:
 
         return pf
 
-    # main build
 
     def build_patient(
         self, bids_folder: str, site_id: str, session_id: int
@@ -512,9 +487,6 @@ class PSGBagBuilder:
 
         n_ep = len(stages)
 
-        # Load annotation traces and infer their actual sampling rates from array length.
-        # resp_caisr / limb_caisr are typically 1 Hz (30 samples/epoch).
-        # arousal_caisr may be 1 or 2 Hz depending on CAISR version.
         resp_arr  = np.asarray(anno.get('resp_caisr',    np.zeros(n_ep * 30)))
         arous_arr = np.asarray(anno.get('arousal_caisr', np.zeros(n_ep * 30)))
         limb_arr  = np.asarray(anno.get('limb_caisr',    np.zeros(n_ep * 30)))
@@ -536,7 +508,6 @@ class PSGBagBuilder:
         fs_ecg  = mapped_fs.get(ecg_ch,  256.0) if ecg_ch  else 256.0
         fs_spo2 = mapped_fs.get(spo2_ch,   1.0) if spo2_ch else   1.0
 
-        # Pre-filter ONCE per patient
         pf = self._prefilter(eeg, ecg, fs_eeg, fs_ecg)
 
         first_sleep = next((int(i) for i in valid_idx if stages[i] != 5), None)
@@ -584,7 +555,7 @@ class PSGBagBuilder:
             fd = compute_respiratory_features(spo2_ep, fs_spo2, resp_t, stage)
             fe = compute_context_features(stage, pn3, pw, elapsed, cycle, limb_t)
 
-            epoch_vec = np.concatenate([fa, fb, fc, fd, fe])   # 34
+            epoch_vec = np.concatenate([fa, fb, fc, fd, fe])
             all_feats.append(epoch_vec)
             all_stages.append(stage)
 
@@ -599,7 +570,6 @@ class PSGBagBuilder:
         features   = np.stack(all_feats).astype(np.float32)
         stage_arr  = np.array(all_stages, dtype=np.int32)
 
-        # Stratified cap — preserves stage distribution if recording > max_epochs
         if len(features) > self.cfg.max_epochs_per_patient:
             features = _stratified_sample_epochs(
                 features, stage_arr, self.cfg.max_epochs_per_patient,
@@ -610,7 +580,6 @@ class PSGBagBuilder:
         return features
 
 
-# Dataset & collate
 
 class _PSGDataset(Dataset):
     def __init__(
@@ -661,7 +630,6 @@ def _collate(batch):
     }
 
 
-# Gated-Attention MIL model (~25K parameters)
 
 class GatedAttentionMIL(nn.Module):
     def __init__(
@@ -711,8 +679,6 @@ class GatedAttentionMIL(nn.Module):
         return logits, attn
 
 
-# Tabular feature extraction (16 features: 4 demographic + 12 CAISR)
-# BMI and race are excluded — both are site-confounded across hospitals.
 
 def _extract_tabular_features(
     data_folder: str,
@@ -720,7 +686,6 @@ def _extract_tabular_features(
     site_id:     str,
     session_id:  int,
 ) -> np.ndarray:
-    # Demographics (4): age + sex one-hot (Female/Male/Other)
     demo_file = os.path.join(data_folder, DEMOGRAPHICS_FILE)
     try:
         demo = load_demographics(demo_file, bids_folder, session_id)
@@ -731,11 +696,10 @@ def _extract_tabular_features(
         if sex == 'Female':   sex_vec[0] = 1
         elif sex == 'Male':   sex_vec[1] = 1
         else:                 sex_vec[2] = 1
-        demo_feats = np.concatenate([age, sex_vec])   # 4
+        demo_feats = np.concatenate([age, sex_vec])
     except Exception:
         demo_feats = np.zeros(4)
 
-    # CAISR summary (12)
     algo_file = os.path.join(
         data_folder, ALGORITHMIC_ANNOTATIONS_SUBFOLDER, site_id,
         f"{bids_folder}_ses-{session_id}_caisr_annotations.edf"
@@ -777,10 +741,9 @@ def _extract_tabular_features(
     except Exception:
         algo_feats = np.zeros(12)
 
-    return np.concatenate([demo_feats, algo_feats]).astype(np.float32)   # 16
+    return np.concatenate([demo_feats, algo_feats]).astype(np.float32)
 
 
-# Training helpers
 
 def _move(batch, device):
     return {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in batch.items()}
@@ -839,7 +802,6 @@ def _evaluate(model, loader, device):
     return float(np.mean(losses)) if losses else 0.0, auroc, probs_all, labels_all
 
 
-# Training pipeline helpers
 
 def _load_labelled_records(data_folder: str) -> List[Dict]:
     demo_file   = os.path.join(data_folder, DEMOGRAPHICS_FILE)
@@ -890,10 +852,8 @@ def _select_holdout(records: List[Dict]) -> Tuple[str, List[Dict], List[Dict]]:
         val_site = max(site_counts, key=site_counts.get)
         tr_recs  = [r for r in records if r['site_id'] != val_site]
         va_recs  = [r for r in records if r['site_id'] == val_site]
-        # Require at least 20 training and 30 holdout patients for reliable signal
         if len(va_recs) >= 30 and len(tr_recs) >= 20:
             return val_site, tr_recs, va_recs
-    # Fallback: stratified random split
     labels = [r['label'] for r in records]
     try:
         tr_recs, va_recs = train_test_split(
@@ -964,7 +924,7 @@ def _train_mil_final(model, all_recs, best_epoch, n_stage1, builder, cfg, device
     faster than stage 1. Scale epochs by N1/N2 to avoid overfit.
     """
     n2         = max(len(all_recs), 1)
-    scale      = max(n_stage1 / n2, 0.5)   # floor at 0.5× so we don't train too briefly
+    scale      = max(n_stage1 / n2, 0.5)
     final_ep   = max(1, int(best_epoch * scale))
     if verbose:
         print(f'  [final] Scaling epochs: {best_epoch} × {scale:.2f} = {final_ep} '
@@ -1034,7 +994,6 @@ def _calibrate_alpha(
     if verbose:
         print(f'  Holdout MIL AUROC: {mil_auroc:.4f} | RF AUROC: {tab_auroc:.4f}')
 
-    # Gate: MIL must beat 0.62 absolute AND beat the RF on holdout
     gate = max(0.62, tab_auroc)
     if mil_auroc < gate:
         if verbose:
@@ -1042,7 +1001,7 @@ def _calibrate_alpha(
         return 0.0, mil_auroc, tab_auroc
 
     best_alpha = 0.0
-    best_auroc = tab_auroc   # start from pure-RF baseline
+    best_auroc = tab_auroc
     for alpha in np.arange(0.02, 1.01, 0.02):
         blended = [alpha * m + (1.0 - alpha) * t for m, t in zip(mil_probs, tab_probs)]
         try:
@@ -1069,7 +1028,6 @@ def _calibrate_threshold(
     Hidden test is 5-15% prevalence; 0.5 overpredicts positives badly.
     """
     probs = np.array(blended_probs)
-    # Binary-search the threshold that hits target_pos_rate on holdout
     for thresh in np.percentile(probs, np.arange(100, 0, -1)):
         pos_rate = float(np.mean(probs >= thresh))
         if pos_rate <= target_pos_rate:
@@ -1082,7 +1040,6 @@ def _calibrate_threshold(
 
 
 
-# Required functions
 
 def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     _set_seed(SEED)
@@ -1095,7 +1052,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     if verbose:
         print(f'[MIL] device={device} | feature_dim={cfg.feature_dim} | cache={cache_dir}')
 
-    # 1 — Load records
     records = _load_labelled_records(data_folder)
     if not records:
         raise FileNotFoundError('No labelled records found.')
@@ -1103,7 +1059,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
         print(f'[MIL] {len(records)} labelled records | '
               f'sites: {sorted(set(r["site_id"] for r in records))}')
 
-    # 2 — Build epoch cache in parallel
     builder = PSGBagBuilder(data_folder, cache_dir, csv_path, cfg)
     if verbose:
         print('[MIL] Building epoch cache...')
@@ -1116,7 +1071,6 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
     if len(valid_records) < 10:
         raise RuntimeError(f'Too few valid records ({len(valid_records)}) to train.')
 
-    # 3 — Site holdout for early stopping + alpha calibration
     val_site, tr_s1, va_s1 = _select_holdout(valid_records)
     if verbose:
         print(f'[MIL] Holdout site: {val_site} | '
@@ -1124,41 +1078,32 @@ def train_model(data_folder, model_folder, verbose, csv_path=DEFAULT_CSV_PATH):
               f'(CI train={sum(r["label"] for r in tr_s1)} '
               f'val={sum(r["label"] for r in va_s1)})')
 
-    # 4 — Stage 1: train MIL on tr_s1, early-stop on va_s1
     if verbose:
         print(f'[MIL] Stage 1: training with early stopping...')
     mil_s1 = _new_mil(cfg).to(device)
     best_epoch, _, mil_va_probs, va_labels, mil_va_auroc = \
         _train_mil_stage1(mil_s1, tr_s1, va_s1, builder, cfg, device, verbose)
 
-    # 5 — Train RF on tr_s1, get predictions on va_s1
     if verbose:
         print('[TAB] Training Random Forest...')
     rf_final, scaler_final = _train_rf(tr_s1, data_folder, verbose)
     tab_va_probs = _get_rf_probs(rf_final, scaler_final, va_s1, data_folder)
 
-    # 6 — Calibrate alpha on holdout
     if verbose:
         print('[MIL] Calibrating fusion alpha on holdout...')
     alpha, mil_va_auroc, tab_va_auroc = _calibrate_alpha(
         mil_va_probs, tab_va_probs, va_labels, verbose)
 
-    # 7 — Calibrate binary threshold on holdout to match expected ~10% prevalence
     blended_va = [alpha * m + (1.0 - alpha) * t
                   for m, t in zip(mil_va_probs, tab_va_probs)]
     binary_threshold = _calibrate_threshold(blended_va, va_labels, verbose=verbose)
 
-    # 8 — Stage 2: retrain MIL on ALL valid_records (scaled epochs, no early stop)
-    # NOTE: RF is NOT retrained — keeping the stage-1 RF preserves the alpha-RF
-    # coupling established during calibration. RF gains little from 20% more data,
-    # but the coupling drift would invalidate the calibrated alpha.
     if verbose:
         print(f'[MIL] Stage 2: retraining MIL on all {len(valid_records)} patients...')
     mil_final = _new_mil(cfg).to(device)
     _train_mil_final(mil_final, valid_records, best_epoch, len(tr_s1),
                      builder, cfg, device, verbose)
 
-    # 9 — Save
     save_model(model_folder, {
         'mil_state':        {k: v.cpu() for k, v in mil_final.state_dict().items()},
         'mil_config':       asdict(cfg),
@@ -1182,8 +1127,6 @@ def load_model(model_folder, verbose):
 
 
 def run_model(model, record, data_folder, verbose):
-    # Inference objects are cached inside the model dict itself.
-    # This avoids id()-based lookup which breaks on deepcopy / GC.
     if '_inference_built' not in model:
         cfg     = _MILConfig(**model['mil_config'])
         device  = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -1191,7 +1134,6 @@ def run_model(model, record, data_folder, verbose):
                                      cfg.embed_dim, cfg.attn_dim)
         mil_net.load_state_dict(model['mil_state'])
         mil_net.to(device).eval()
-        # csv_path resolved relative to SCRIPT_DIR — portable across machines
         csv_path  = os.path.join(SCRIPT_DIR, 'channel_table.csv')
         cache_dir = os.path.join(tempfile.gettempdir(), 'mil_epoch_cache')
         os.makedirs(cache_dir, exist_ok=True)
@@ -1205,7 +1147,6 @@ def run_model(model, record, data_folder, verbose):
     device  = model['_device']
     mil_net = model['_mil_net']
     builder = model['_builder']
-    # Update data_folder in case it differs between calls (different test folders)
     builder.data_folder = Path(data_folder)
 
     bids_folder = str(record[HEADERS['bids_folder']])
@@ -1214,7 +1155,6 @@ def run_model(model, record, data_folder, verbose):
     alpha     = float(model.get('alpha', 0.0))
     threshold = float(model.get('binary_threshold', 0.5))
 
-    # MIL probability
     mil_prob = 0.5
     try:
         features = builder.build_patient(bids_folder, site_id, session_id)
@@ -1233,7 +1173,6 @@ def run_model(model, record, data_folder, verbose):
     except Exception:
         pass
 
-    # Tabular probability
     tab_prob = 0.5
     try:
         x        = _extract_tabular_features(data_folder, bids_folder, site_id, session_id)
@@ -1242,13 +1181,11 @@ def run_model(model, record, data_folder, verbose):
     except Exception:
         pass
 
-    # Fusion + calibrated binary threshold
     probability = alpha * mil_prob + (1.0 - alpha) * tab_prob
     binary      = int(probability >= threshold)
     return binary, probability
 
 
-# Optional helpers
 
 def save_model(model_folder, model):
     os.makedirs(model_folder, exist_ok=True)

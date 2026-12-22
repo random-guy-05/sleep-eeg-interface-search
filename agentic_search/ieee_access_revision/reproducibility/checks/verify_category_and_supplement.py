@@ -28,13 +28,11 @@ for budget in [10,25,50]:
  proposed=x.categories.mean();chosen=y.categories.mean();assert math.isclose(proposed,float(proposed_summary.loc[budget,'mean_unique_categories']))
  summary.append(dict(budget=budget,runs=len(y),proposed_quartets=len(x),proposed_category_count_sum=int(x.categories.sum()),proposed_mean=proposed,proposed_category_count_distribution={str(k):int(v) for k,v in x.categories.value_counts().sort_index().items()},selected_quartets=len(y),selected_category_count_sum=int(y.categories.sum()),selected_mean=chosen,selected_category_count_distribution={str(k):int(v) for k,v in y.categories.value_counts().sort_index().items()},auto_filled_candidate_slots=int(x.auto_repair.sum())))
 assert summary[0]['proposed_mean']==3.44 and math.isclose(summary[0]['selected_mean'],109/30)
-# Independently regenerate aggregate tables into a temporary folder and compare to the supplied files.
 mod=importlib.import_module('agentic_search.ieee_access_revision.scripts.build_paper');tables=['budget','cohort','contrast','overlap','exclusion','sensitivity','feedback','evaluation_scope','structure']
 with tempfile.TemporaryDirectory(prefix='ieee-aggregate-table-check-') as d:
  mod.PAPER=Path(d);mod.main()
  for name in tables:assert (mod.PAPER/(name+'_table.tex')).read_text()==(P/(name+'_table.tex')).read_text(),name
  for name in ['feedback','overlap','exclusion','contrast','sensitivity']:assert (mod.PAPER/('supplement_'+name+'_table.tex')).read_text()==(P/('supplement_'+name+'_table.tex')).read_text(),name
-# Review the complete supplement text, references and PDF bounds.
 doc=pymupdf.open(P/'supplement.pdf');text='\n'.join(page.get_text() for page in doc)
 for n in range(1,5):assert re.search(r'\bS'+str(n)+r'\b',text)
 for page in doc:

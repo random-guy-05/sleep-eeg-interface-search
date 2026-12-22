@@ -93,8 +93,6 @@ def main():
         extraction_source_versions=[dict(hashes=json.loads(k), n=v) for k, v in versions.items()],
     )
     print("cache identity audit complete", flush=True)
-    # Select only the four needed head tensors from a memory-mapped checkpoint.
-    # This independent projection does not call the STAGES head-export function.
     checkpoint = torch.load(a.checkpoint, map_location="cpu", weights_only=False, mmap=True)
     state = checkpoint["state_dict"]
     projected = []
@@ -115,7 +113,6 @@ def main():
         ],
     )
     print("checkpoint projection audit complete", flush=True)
-    # Independently retrieve the selected original cognitive rows.
     wanted = {
         str(r.subject_id): (str(r.cnb_dataset_id), float(r.cnb_session)) for r in frame.itertuples()
     }
@@ -172,7 +169,6 @@ def main():
         score_direction="higher accuracy and more correct face-memory responses mean better performance",
     )
     print("original cognitive source-row audit complete", flush=True)
-    # Verify the same scorer still reproduces the known HSP development result.
     old = pd.read_csv(project / "experiments/philosophers_stone/pred_heads_full_338.csv")
     oldscores = replication.ENTRY._site_loso_stable4_oof(
         old[STABLE4].to_numpy(float), old.sex.to_numpy(float), old.site_id.to_numpy(str)
@@ -214,7 +210,6 @@ def main():
         correlations=[float(np.corrcoef(oldproj[:, j], oldheads[:, j])[0, 1]) for j in range(4)],
         note="Historical extraction checkpoint identity remains unverified; this checks compatibility of head tensors with recovered latents.",
     )
-    # Independently score each saved STAGES prediction using the submitted metric.
     summaries = json.loads((root / "results/cinc_method_replication/summary.json").read_text())
     metricchecks = {}
     framebyid = frame.set_index("subject_id")

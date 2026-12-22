@@ -155,8 +155,6 @@ def main():
     report["current_vs_historical_HSP_inference"] = comparison
     out = data.BASE / "results/general_cognitive_prediction/explanatory_audit.json"
     previous = json.loads(out.read_text())
-    # The descriptive audit was executed before this script was packaged.
-    # Require exact reproduction of its data rather than overwriting a change.
     assert json.dumps(report, sort_keys=True) == json.dumps(previous, sort_keys=True)
     print("Descriptive why audit reproduced exactly; matched source participants:", len(matches))
 

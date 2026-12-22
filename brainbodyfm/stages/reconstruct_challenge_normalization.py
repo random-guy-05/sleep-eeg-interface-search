@@ -92,9 +92,6 @@ def frozen_receipt():
 def download_file(relative, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(".download")
-    # Current official Kaggle SDK uses the typed RPC endpoint. Its legacy
-    # path endpoint returns 404 for these nested EDF paths, even though the
-    # dataset and root-level demographics.csv are accessible.
     request = dict(
         ownerSlug=DATASET.split("/")[0],
         datasetSlug=DATASET.split("/")[1],
@@ -198,9 +195,6 @@ def main():
     from reconstruction_wavelet import compute_specs
     import phi_challenge.embed as submitted_embed
 
-    # Preserve the submitted fixed time chunks, CWT scales/frequencies, casting,
-    # interpolation and padding; avoid materializing the unused full-resolution
-    # synchrosqueezed transform. This execution repair is frozen in amendment 06.
     parity = args.work / "wavelet_parity.json"
     if not parity.exists():
         raise ValueError("Run the submitted-function wavelet parity checks first")
@@ -256,9 +250,6 @@ def main():
     if queue_path.exists():
         queue = json.loads(queue_path.read_text())
     else:
-        # The original queue requires presence of mounted files. Placeholders
-        # stand for verified public-release records; real EDF bytes replace one
-        # placeholder at a time before any extraction. No empty file is scored.
         for record in records:
             p = (
                 root

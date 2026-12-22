@@ -284,9 +284,6 @@ def run_selection_stability(
             checkpoint()
             if os.environ.get("BBFM_PROGRESS"):
                 print(f"STABILITY done outer={target_site} draw={bootstrap} C={chosen_C:g} active={len(active)} completed={len(audit_rows)}", flush=True)
-        # Counts are normalized below by the requested number, preserving the
-        # fact that failed one-class draws were attempted rather than silently
-        # discarded.
         for feature in feature_names:
             head_counts.setdefault((target_site, feature), 0)
         for family in set(families.values()):
@@ -316,7 +313,6 @@ def run_selection_stability(
     return pd.DataFrame(head_rows), pd.DataFrame(family_rows), pd.DataFrame(audit_rows).sort_values(["outer_site", "bootstrap"]).reset_index(drop=True)
 
 
-# Friendly alias used by analysis scripts.
 selection_stability = run_selection_stability
 
 

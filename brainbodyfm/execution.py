@@ -7,7 +7,6 @@ import os
 
 
 def _initialize_fit_worker():
-    # Separate processes isolate sklearn warning capture and convergence checks.
     from threadpoolctl import threadpool_limits
     global _native_limits
     _native_limits = threadpool_limits(limits=1)

@@ -245,7 +245,7 @@ def _config(model_key: str):
 
 def _trajectory(model_key: str, site: str, budget: int, seed: int, phase: str):
     provider, model = _config(model_key)
-    method = "pilot"  # This explicit supplemental method bypasses the frozen model allowlist only.
+    method = "pilot"
     state = run_trajectory(
         provider=provider,
         model=model,
@@ -288,7 +288,6 @@ def _zero_shot(model_key: str, site: str, seed: int):
     path = OUT / model_key / "zero_shot" / site / f"seed{seed}.json"
     catalog = pd.read_csv(CATALOG, dtype=str)
     if path.exists():
-        # Preserve previously valid baseline picks; resume only missing cells.
         prior = json.loads(path.read_text(encoding="utf-8"))
         prior_key = str(prior.get("quartet_key", ""))
         prior_ids = prior_key.split("|")
@@ -382,16 +381,10 @@ def main():
     args = parser.parse_args()
     if args.model == "opus":
         _patch_claude_effort()
-        # Use the same controller-mediated local source tools as the Luna pilot.
-        # The direct Claude MCP path timed out during the pilot; this keeps the
-        # prompt, evaluator, validator, repair/fallback policy, and target-blind
-        # information set identical without changing any frozen project file.
         trajectories.call_model = _claude_controller_round
     if args.phase == "pilot":
         jobs = [("trajectory", "I0002", 10, 9900), ("trajectory", "I0006", 50, 9901)]
     elif args.phase == "main":
-        # Start long trajectories first so the complete grid has the best chance
-        # of finishing within the requested wall-clock window.
         jobs = [
             ("trajectory", site, budget, seed)
             for budget in (50, 25, 10)

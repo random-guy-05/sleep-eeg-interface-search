@@ -135,7 +135,6 @@ def main() -> pd.DataFrame:
                         wins[(site, budget, contrast)] = surface - other_surface
                         all_site_rows.append({"held_site": site, "budget": budget, "contrast": contrast,
                                               "site_difference": points[(site, budget, a)] - points[(site, budget, b)]})
-    # Participant resampling is common across all method pairs within each site.
     draws_by_site = {s: {} for s in SITES}
     invalid_by_site = {}
     for site in SITES:

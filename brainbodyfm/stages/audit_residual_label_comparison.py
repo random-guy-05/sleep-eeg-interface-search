@@ -29,7 +29,6 @@ def main():
         a.data_root
         / "results/provisional_assumed_uv/secondary_face_memory_correct/analysis_subjects.csv"
     ).subject_id
-    # Access only design variables after matching the existing analysis roster.
     frame = cohort.loc[
         cohort.subject_id.isin(ids), ["center", "age", "sex", "education", "bmi", "ahi", "ess", "phq9"]
     ].reset_index(drop=True)
