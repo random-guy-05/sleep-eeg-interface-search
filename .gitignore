@@ -51,3 +51,8 @@ brainbodyfm/cache/
 *.h5ad
 
 /paper-downloads/
+
+/agentic_search/runs/source_only/
+/agentic_search/runs/supplemental/
+/agentic_search/ieee_access_revision/results/controller_logs/
+/agentic_search/ieee_access_revision/results/continuations/
