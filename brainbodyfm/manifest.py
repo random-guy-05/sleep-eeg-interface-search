@@ -156,16 +156,12 @@ def build_subject_manifest(
         }
     )
     base = validate_subject_manifest(base, sites=sites)
-    original = _ids(original_subject_ids)
-    locked = _ids(locked_replication_subject_ids)
-    semantic = _ids(semantic_subject_ids)
-    latent = _ids(latent_subject_ids)
-    stable4 = _ids(stable4_subject_ids)
-    base["in_original_338"] = base["subject_id"].isin(original)
-    base["potential_locked_replication"] = base["subject_id"].isin(locked) & ~base["in_original_338"]
-    base["has_semantic_841"] = base["subject_id"].isin(semantic)
-    base["has_latent_1024"] = base["subject_id"].isin(latent)
-    base["has_stable4_heads"] = base["subject_id"].isin(stable4)
+    ids = base["subject_id"]
+    base["in_original_338"] = ids.isin(_ids(original_subject_ids))
+    base["potential_locked_replication"] = ids.isin(_ids(locked_replication_subject_ids)) & ~base["in_original_338"]
+    base["has_semantic_841"] = ids.isin(_ids(semantic_subject_ids))
+    base["has_latent_1024"] = ids.isin(_ids(latent_subject_ids))
+    base["has_stable4_heads"] = ids.isin(_ids(stable4_subject_ids))
     base["included_primary_semantic"] = base["has_semantic_841"]
     base["included_latent_comparison"] = base["has_latent_1024"]
     return base.loc[:, MANIFEST_COLUMNS]
@@ -180,11 +176,12 @@ def cohort_by_site(
     inclusion_column: str | None = None,
 ) -> pd.DataFrame:
     """Return the immediately auditable cohort table requested by the plan."""
+    sites = tuple(sites)
     frame = validate_subject_manifest(manifest, sites=sites)
     if original_only and "in_original_338" in frame:
-        frame = frame[_boolean_flags(frame["in_original_338"])]
+        frame = frame[frame["in_original_338"]]
     if locked_only and "potential_locked_replication" in frame:
-        frame = frame[_boolean_flags(frame["potential_locked_replication"])]
+        frame = frame[frame["potential_locked_replication"]]
     if inclusion_column is not None:
         if inclusion_column not in frame.columns:
             raise ValueError(f"manifest is missing inclusion flag {inclusion_column!r}")
@@ -231,9 +228,9 @@ def audit_locked_replication(
         "no_inclusion_influence": bool(no_inclusion_influence),
     }
     if "potential_locked_replication" in frame:
-        candidate_mask = _boolean_flags(frame["potential_locked_replication"])
+        candidate_mask = frame["potential_locked_replication"]
         if "in_original_338" in frame:
-            candidate_mask &= ~_boolean_flags(frame["in_original_338"])
+            candidate_mask = candidate_mask & ~frame["in_original_338"]
         candidates = frame.loc[candidate_mask, "subject_id"]
     else:
         candidates = frame.iloc[0:0]["subject_id"]
